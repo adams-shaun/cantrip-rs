@@ -7,7 +7,7 @@ use cantrip_oracle as oracle;
 /// sacrificing counters nothing (CR 118.12a), in words that say so.
 fn counter_unless_sacrifice_land(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let wording = Wording::chosen(&PAY_QUESTION, Target::Object(item.object), words);
-    if !g.may_pay_worded(item.controller, item.object, item.object, sacrifice(1, targets::filters::land), wording)? {
+    if !g.may_pay_worded(g.item_asker(item, item.controller), item.object, sacrifice(1, targets::filters::land), wording)? {
         g.counter(item.object);
     }
     Ok(())

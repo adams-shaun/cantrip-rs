@@ -7,7 +7,7 @@ const PAY: Question = Question::new("Pay", "pay {cost} to create a Sorcerer Role
 /// "You may pay {2}. If you do, create a Sorcerer Role token attached to it." The payment is chosen as the ability resolves
 /// (CR 118.12, 608.2d). The Sage is "it" even if the Role could not enchant it (then no Role is created, CR 303.4i).
 fn pay_for_sorcerer_role(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if g.may_pay(item.controller, item.object, item.object, cost("{2}"), &PAY)? {
+    if g.may_pay(g.item_asker(item, item.controller), item.object, cost("{2}"), &PAY)? {
         tokens::create_role(g, &tokens::SORCERER_ROLE, item.controller, item.object)?;
     }
     Ok(())

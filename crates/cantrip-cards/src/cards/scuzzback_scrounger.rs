@@ -8,7 +8,7 @@ const BLIGHT: Question = Question::new("Blight", "blight 1 to create a Treasure 
 /// "You may blight 1. If you do, create a Treasure token" (CR 701.68a, 118.12): the cost is paid as the trigger resolves.
 fn treasure(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let you = item.controller;
-    if g.may_pay(you, item.object, item.object, blight::cost(1), &BLIGHT)? {
+    if g.may_pay(g.item_asker(item, you), item.object, blight::cost(1), &BLIGHT)? {
         tokens::create_treasure(g, you)?;
     }
     Ok(())

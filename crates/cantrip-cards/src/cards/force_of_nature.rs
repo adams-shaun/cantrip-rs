@@ -6,7 +6,7 @@ const PAY: Question = Question::new("Pay", "pay {cost}, or {subject} deals 8 dam
 
 /// "At the beginning of your upkeep, this creature deals 8 damage to you unless you pay {G}{G}{G}{G}." (CR 608.2, 120.3, 118.12).
 fn deals_8_damage_unless_paid(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if !g.may_pay(item.controller, item.object, item.object, cost("{G}{G}{G}{G}"), &PAY)? {
+    if !g.may_pay(g.item_asker(item, item.controller), item.object, cost("{G}{G}{G}{G}"), &PAY)? {
         g.damage(item.object, Target::Player(item.controller), 8);
     }
     Ok(())

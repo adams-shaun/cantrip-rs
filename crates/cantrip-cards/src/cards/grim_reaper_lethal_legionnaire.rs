@@ -15,7 +15,7 @@ const PAY: Question = Question::new(
 /// resolves, and only paying triggers the reflexive ability, which chooses its target as it goes on the stack. Mana for spells
 /// can't pay it (CR 106.6).
 fn may_pay_to_return(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if g.may_pay(item.controller, item.object, item.object, of_mana(mana("{3}{B}")), &PAY)? {
+    if g.may_pay(g.item_asker(item, item.controller), item.object, of_mana(mana("{3}{B}")), &PAY)? {
         let this = g.card_id(&CARD);
         g.reflexive_trigger(item.object, item.controller, AbilityRef::delayed(this, 0), Target::None);
     }

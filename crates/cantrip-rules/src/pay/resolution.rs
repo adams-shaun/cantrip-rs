@@ -6,7 +6,7 @@ use cantrip_api::*;
 use crate::{Cx, R, static_rules, Stop};
 use crate::cast::announce::{announce_life_for, announce_symbol_life, announce_twobrids_for, most_x, SymbolLifePaid};
 use crate::cast::payable::bendable;
-use crate::layers::{self, live};
+use crate::layers::live;
 use crate::pay::bans::resolution_may_cause;
 use crate::pay::executor::{Bill, commit, Deferred, pay_scheduled_costs, PaymentScope};
 use crate::pay::mana::{
@@ -29,8 +29,8 @@ use crate::pay::window::{activate_mana, mana_options_while_paying};
 /// declining. An {X} the text does not define is chosen by the payer as they pay (CR 107.3f), as `may_pay_x` chooses it;
 /// one it defines (`ManaCost::defined_x`, CR 107.3c) is no choice, and the payer pays the cost at that X or declines. The
 /// question's words are chosen at every ask (`Wording`). Whether it was paid.
-pub fn may_pay(cx: &mut Cx, payer: PlayerId, source: ObjectId, subject: ObjectId, cost: &Cost, question: impl Into<Wording>) -> R<bool> {
-    Ok(pay_during_resolution(cx, payer, source, subject, cost, question, chosen_x(cost), None, None, resolving(cost))?.is_some())
+pub fn may_pay(cx: &mut Cx, asker: Asker, subject: ObjectId, cost: &Cost, question: impl Into<Wording>) -> R<bool> {
+    Ok(pay_during_resolution(cx, asker, subject, cost, question, chosen_x(cost), None, None, resolving(cost))?.is_some())
 }
 
 /// The X chosen so far of a cost paid as something resolves (`pay_during_resolution`): from 0 where it has an {X} the payer
@@ -52,24 +52,25 @@ fn resolving(cost: &Cost) -> Paying {
 /// `may_pay` whose "exile it" (`Cost::exile_self`) exiles `with` together with `source`: every object a merged permanent
 /// became (CR 731.3c). None of them pays another part of the cost (CR 118.3), and paying is offered only while each can be
 /// exiled. Whether it was paid.
-pub fn may_pay_exiling(cx: &mut Cx, payer: PlayerId, source: ObjectId, with: &[ObjectId], cost: &Cost, question: &'static Question) -> R<bool> {
+pub fn may_pay_exiling(cx: &mut Cx, asker: Asker, with: &[ObjectId], cost: &Cost, question: &'static Question) -> R<bool> {
+    let source = asker.source;
     let x = chosen_x(cost);
     let before = cx.cursor;
-    let result = pay_during_resolution_inner(cx, payer, source, source, with, cost, question.into(), x, None, None, resolving(cost));
-    published_payment(cx, payer, source, before, &result);
+    let result = pay_during_resolution_inner(cx, asker, source, with, cost, question.into(), x, None, None, resolving(cost));
+    published_payment(cx, asker, before, &result);
     if result.is_ok() { cx.judge_if_due(); }
     Ok(result?.is_some())
 }
 
 /// The cumulative upkeep keyword's payment (CR 702.24a), distinguishable for restricted mana (CR 106.6).
-pub fn may_pay_cumulative_upkeep(cx: &mut Cx, payer: PlayerId, source: ObjectId, subject: ObjectId, cost: &Cost, question: &'static Question) -> R<bool> {
-    Ok(pay_during_resolution(cx, payer, source, subject, cost, question, chosen_x(cost), None, None, Paying::CumulativeUpkeep)?.is_some())
+pub fn may_pay_cumulative_upkeep(cx: &mut Cx, asker: Asker, subject: ObjectId, cost: &Cost, question: &'static Question) -> R<bool> {
+    Ok(pay_during_resolution(cx, asker, subject, cost, question, chosen_x(cost), None, None, Paying::CumulativeUpkeep)?.is_some())
 }
 
 /// `may_pay` for a cost of one part whose size the payer sets as they pay it (`pay::chosen::DISCARD_ONE_OR_MORE`): how many
 /// objects it took (`pay_resolution_cost`), or `None` declined.
-pub fn may_pay_counted(cx: &mut Cx, payer: PlayerId, source: ObjectId, subject: ObjectId, cost: &Cost, question: &'static Question) -> R<Option<u32>> {
-    pay_during_resolution(cx, payer, source, subject, cost, question, None, None, None, resolving(cost))
+pub fn may_pay_counted(cx: &mut Cx, asker: Asker, subject: ObjectId, cost: &Cost, question: &'static Question) -> R<Option<u32>> {
+    pay_during_resolution(cx, asker, subject, cost, question, None, None, None, resolving(cost))
 }
 
 /// "You may pay {X}" and "unless [payer] pays {X}" as a spell or ability resolves (CR 118.12, 608.2d) where the text leaves X
@@ -84,9 +85,9 @@ pub fn may_pay_counted(cx: &mut Cx, payer: PlayerId, source: ObjectId, subject: 
 /// paid with `may_pay`). The X paid, or `None` when the payer declined: "if you do" and "when you do" (CR 118.12, 603.12)
 /// ask whether it was paid, and "X" afterwards is the X paid. `cost` is the cost with its {X} (and any other mana or life
 /// beside it).
-pub fn may_pay_x(cx: &mut Cx, payer: PlayerId, source: ObjectId, subject: ObjectId, cost: &Cost, x: PayX, question: impl Into<Wording>) -> R<Option<u32>> {
+pub fn may_pay_x(cx: &mut Cx, asker: Asker, subject: ObjectId, cost: &Cost, x: PayX, question: impl Into<Wording>) -> R<Option<u32>> {
     debug_assert!(!cost.mana.x_defined, "an {{X}} the text defines is paid with `may_pay`");
-    pay_during_resolution(cx, payer, source, subject, cost, question, Some(0), x.most, None, resolving(cost))
+    pay_during_resolution(cx, asker, subject, cost, question, Some(0), x.most, None, resolving(cost))
 }
 
 /// "You may pay [mana] up to `most` times" (`ANY_NUMBER_OF_TIMES`: "any number of times") as a spell or ability resolves
@@ -96,12 +97,12 @@ pub fn may_pay_x(cx: &mut Cx, payer: PlayerId, source: ObjectId, subject: Object
 /// "when you pay this cost one or more times" triggers once for any number above 0, given that number (CR 603.12a,
 /// `Game::reflexive_trigger_counted`). A number whose cost the mana cost's shape can't hold (`ManaCost::times`) is not
 /// offered.
-pub fn may_pay_times(cx: &mut Cx, payer: PlayerId, source: ObjectId, subject: ObjectId, mana: ManaCost, most: u32, question: &'static Question) -> R<u32> {
+pub fn may_pay_times(cx: &mut Cx, asker: Asker, subject: ObjectId, mana: ManaCost, most: u32, question: &'static Question) -> R<u32> {
     if most == 0 {
         return Ok(0);
     }
     let cost = Cost { mana, ..Cost::NONE };
-    Ok(pay_during_resolution(cx, payer, source, subject, &cost, question, Some(1), None, Some(most), resolving(&cost))?.unwrap_or(0))
+    Ok(pay_during_resolution(cx, asker, subject, &cost, question, Some(1), None, Some(most), resolving(&cost))?.unwrap_or(0))
 }
 
 /// The payment `may_pay`, `may_pay_x` and `may_pay_times` ask: with `x` the X chosen so far for a cost with an {X}, else
@@ -119,8 +120,7 @@ pub fn may_pay_times(cx: &mut Cx, payer: PlayerId, source: ObjectId, subject: Ob
 /// the ones the payment's `Wording` chooses then: a mana ability may have changed what declining does.
 fn pay_during_resolution(
     cx: &mut Cx,
-    payer: PlayerId,
-    source: ObjectId,
+    asker: Asker,
     subject: ObjectId,
     cost: &Cost,
     question: impl Into<Wording>,
@@ -130,8 +130,8 @@ fn pay_during_resolution(
     purpose: Paying,
 ) -> R<Option<u32>> {
     let before = cx.cursor;
-    let result = pay_during_resolution_inner(cx, payer, source, subject, &[], cost, question.into(), x, x_most, times, purpose);
-    published_payment(cx, payer, source, before, &result);
+    let result = pay_during_resolution_inner(cx, asker, subject, &[], cost, question.into(), x, x_most, times, purpose);
+    published_payment(cx, asker, before, &result);
     // A completed payment procedure, including declining it, is a rules instruction boundary. Any non-event state
     // changes made while paying must be judged before the resolving effect continues (CR 603.8, 601.2g-h, 118.12).
     if result.is_ok() { cx.judge_if_due(); }
@@ -142,7 +142,8 @@ fn pay_during_resolution(
 /// published as the choice it was (`Event::Chose`, CR 101.4b): a player asked after them ("for each player ... unless they
 /// pay", Lim-Dûl's Hex) knows whether they did. Only where `payer` was asked (an answer was taken since `before`): one who
 /// could not pay chose nothing.
-fn published_payment(cx: &mut Cx, payer: PlayerId, source: ObjectId, before: usize, result: &R<Option<u32>>) {
+fn published_payment(cx: &mut Cx, asker: Asker, before: usize, result: &R<Option<u32>>) {
+    let (payer, source) = (asker.controller, asker.source);
     if let Ok(paid) = result
         && cx.cursor > before
         && cx.publishes_choices_of(payer)
@@ -153,8 +154,7 @@ fn published_payment(cx: &mut Cx, payer: PlayerId, source: ObjectId, before: usi
 
 fn pay_during_resolution_inner(
     cx: &mut Cx,
-    payer: PlayerId,
-    source: ObjectId,
+    asker: Asker,
     subject: ObjectId,
     with: &[ObjectId],
     cost: &Cost,
@@ -164,6 +164,7 @@ fn pay_during_resolution_inner(
     times: Option<u32>,
     purpose: Paying,
 ) -> R<Option<u32>> {
+    let (payer, source) = (asker.controller, asker.source);
     // What a spell's caster announces as it is cast (CR 601.2b) is no part of a cost paid as something resolves.
     debug_assert!(!cost.parts.lessens() && cost.bends().x == 0);
     // Where the text bounds X to 0, the payer chooses no X, and the question shows none: only whether to pay the cost at it.
@@ -273,8 +274,8 @@ fn pay_during_resolution_inner(
         let mana_asked = total != ManaCost::ZERO || cost.mana.x > 0;
         // A counter count the fixed removals already exceed offers no X (and `resolution_rest_payable` refuses it).
         let counter_limit = source_counter_x_cost(cx, source, cost);
-        let payable = life_payable && resolution_rest_payable(cx, payer, source, with, cost, x.unwrap_or(0), false);
-        let may_become = payable || mana_asked && life_payable && resolution_rest_payable(cx, payer, source, with, cost, x.unwrap_or(0), true);
+        let payable = life_payable && resolution_rest_payable(cx, asker, with, cost, x.unwrap_or(0), false);
+        let may_become = payable || mana_asked && life_payable && resolution_rest_payable(cx, asker, with, cost, x.unwrap_or(0), true);
         // CR 118.3: a payer who can't pay the cost - too few permanents to sacrifice, cards to discard, counters to remove,
         // even with what their mana abilities could feed it - is not asked at all, as one without the life is not (above).
         // Once asked, a payment a mana ability has since made unpayable is left to declining.
@@ -306,7 +307,7 @@ fn pay_during_resolution_inner(
                 Some(Some(limit)) => n < limit,
                 Some(None) => false,
                 // The X of a part of its own no further than that part could be paid for ("collect evidence X", CR 701.59b).
-                None if part_x => resolution_rest_payable(cx, payer, source, with, &at_x(n + 1), n + 1, false),
+                None if part_x => resolution_rest_payable(cx, asker, with, &at_x(n + 1), n + 1, false),
                 // X paid in life no further than the life there is to pay it with (CR 119.4), and X paid in mana as far as
                 // an X announced for a cast goes (`most_x`): no bound play can reach, the mana abilities activated while
                 // paying making what the pool lacks (CR 605.3a).
@@ -325,7 +326,6 @@ fn pay_during_resolution_inner(
         // A counter count is X's when the X removes counters from the source: the payer reads what X removes, not mana.
         let removes = cost.removes_x_counters().filter(|_| shown_x.is_some());
         // What a part of its own asks, in its words: an X that is its number is no mana. The counters X removes are X's (`removes`).
-        let asker = asking(cx, payer, source);
         // The life is the question's own (`life`), said once.
         let parts = cost.parts.iter().filter(|part| part.rule.does.draws != Some(cantrip_api::pay::Draws::Life) && part.x_counters().is_none())
             .map(|part| (part.rule.words)(cx, &Payment::new(asker, None, part.n, &[]))).collect();
@@ -371,7 +371,7 @@ fn pay_during_resolution_inner(
             }
             ActionKind::PayCost => {
                 let (mark, log_mark, asked, since) = (cx.s().mark(), cx.g.log.len(), cx.cursor, crate::takeback::action_begins(cx.g));
-                match pay_announced(cx, payer, source, with, cost, bend, total, life, x.unwrap_or(0), purpose) {
+                match pay_announced(cx, asker, with, cost, bend, total, life, x.unwrap_or(0), purpose) {
                     // Without an X, what was paid is how many objects its parts took (`may_pay_counted`).
                     Ok(taken) => {
                         crate::takeback::finished(cx.g, since);
@@ -396,7 +396,8 @@ fn pay_during_resolution_inner(
 /// Pays a resolution's cost with `total` its mana and `life` its life: its Phyrexian symbols are announced first, each
 /// paid with its color or 2 life, immediately before the cost is paid (CR 118.13b, 107.4f), and the life they take is paid
 /// with the rest. A choice of more life than the payer can pay gives the payment up, to be asked again.
-fn pay_announced(cx: &mut Cx, payer: PlayerId, source: ObjectId, with: &[ObjectId], cost: &Cost, bend: ManaCost, mut total: ManaCost, mut life: u32, x: u32, purpose: Paying) -> R<u32> {
+fn pay_announced(cx: &mut Cx, asker: Asker, with: &[ObjectId], cost: &Cost, bend: ManaCost, mut total: ManaCost, mut life: u32, x: u32, purpose: Paying) -> R<u32> {
+    let (payer, source) = (asker.controller, asker.source);
     if total.has_phyrexian() {
         life += announce_life_for(cx, payer, source, &mut total, AnyMana::No, None, Some(purpose), false)?;
         if !rest_payable(cx, payer, 0, life, None) {
@@ -407,7 +408,7 @@ fn pay_announced(cx: &mut Cx, payer: PlayerId, source: ObjectId, with: &[ObjectI
     // time you pay mana, that's a cost"), chosen as the cost is paid - the mana abilities have had their window while the
     // payer was asked (CR 605.3a) - and paid with the mana.
     let symbol_life = announce_symbol_life(cx, payer, source, &mut total, purpose, None, life, false)?;
-    pay_resolution_cost(cx, payer, source, with, cost, bend, total, life, x, purpose, symbol_life)
+    pay_resolution_cost(cx, asker, with, cost, bend, total, life, x, purpose, symbol_life)
 }
 
 /// Chooses what the parts of a resolution's cost other than mana and life take, then pays the whole (CR 118.3, 601.2h):
@@ -417,7 +418,8 @@ fn pay_announced(cx: &mut Cx, payer: PlayerId, source: ObjectId, with: &[ObjectI
 /// `symbol_life`: the symbols of `total`'s mana announced to be paid with life rather than mana, already taken out of it
 /// (`announce_symbol_life`), their life paid with the mana.
 #[allow(clippy::too_many_arguments)]
-pub(super) fn pay_resolution_cost(cx: &mut Cx, payer: PlayerId, source: ObjectId, with: &[ObjectId], cost: &Cost, bend: ManaCost, total: ManaCost, life: u32, x: u32, purpose: Paying, symbol_life: SymbolLifePaid) -> R<u32> {
+pub(super) fn pay_resolution_cost(cx: &mut Cx, asker: Asker, with: &[ObjectId], cost: &Cost, bend: ManaCost, total: ManaCost, life: u32, x: u32, purpose: Paying, symbol_life: SymbolLifePaid) -> R<u32> {
+    let (payer, source) = (asker.controller, asker.source);
     // The payer has already had the 605.3a mana-ability window in UnlessPays. All remaining operations, including
     // individual mana units, may be paid in any order; a failed payment is reversed by the enclosing payment journal.
     let helpers = Helpers { for_mana: pay::for_mana::of(PayWith::NONE, bend.generic), waterbends: u32::from(bend.generic > 0 || bend.x > 0), abilities_closed: true, purpose, exiled_with_source: with, life: symbol_life.life, symbol_life, ..Helpers::NONE };
@@ -430,7 +432,7 @@ pub(super) fn pay_resolution_cost(cx: &mut Cx, payer: PlayerId, source: ObjectId
     } else { None };
     cx.record(Event::ResolutionPaymentBegan { payment, source, payer, resolving });
     let mut later = Deferred::default();
-    let scope = PaymentScope::Resolution { payment, asker: asking(cx, payer, source) };
+    let scope = PaymentScope::Resolution { payment, asker: asker };
     pay_scheduled_costs(cx, &Bill { life: extra_life, x, ..Bill::of(payer, source, scope, cost, total, &helpers) }, &mut later)?;
     // The payment is committed: what it chose from a hidden zone is carried out now.
     commit(cx, &mut later)?;
@@ -442,15 +444,11 @@ pub(super) fn pay_resolution_cost(cx: &mut Cx, payer: PlayerId, source: ObjectId
     Ok(count_u32(cost.parts.iter().enumerate().map(|(place, _)| history.resolution_cost_objects(payment, CostPart(place)).count()).sum()))
 }
 
-/// What a cost of `source`'s paid by `payer` as a spell or ability resolves is asked as: that spell or ability, where it is
-/// `source`'s. One asked by a rule or by a replacement effect ("as this enters, you may pay 2 life") is of no ability with a place
-/// in an ability list to name it by yet (`docs/payment-design.md`, stage 7).
-fn asking(cx: &Cx, payer: PlayerId, source: ObjectId) -> Asker {
-    match cx.resolving().filter(|item| item.object == source && cx.mana_source.is_none()) {
-        Some(item) if item.kind == StackKind::Spell => Asker::spell(source, payer),
-        Some(item) => Asker::ability(source, payer, item.asked(), layers::given_link(cx.cards(), cx.s(), source, item.ability, item.acquired)),
-        None => Asker::new(source, payer),
-    }
+/// What a test with nothing resolving pays as: `source`'s first printed ability resolving, `payer` its "you".
+#[cfg(test)]
+pub(crate) fn test_asker(q: &dyn Query, payer: PlayerId, source: ObjectId) -> Asker {
+    let ability = AbilityRef { card: q.obj(source).card, index: 0 };
+    Asker::ability(source, payer, cantrip_api::AbilityInstance::new(ability, cantrip_api::Acquired::OWN), None)
 }
 
 /// Whether the parts of a resolution's cost other than mana and life could be paid now (CR 118.3), `x` the X chosen: the
@@ -461,7 +459,8 @@ fn asking(cx: &Cx, payer: PlayerId, source: ObjectId) -> Asker {
 ///
 /// `feeds`: whether what the mana abilities could feed the cost counts (`can_pay_other_fed`) - only while the payer may still
 /// activate them for its mana. `with`: the other objects "exile it" exiles with the source (`may_pay_exiling`).
-fn resolution_rest_payable(cx: &Cx, payer: PlayerId, source: ObjectId, with: &[ObjectId], cost: &Cost, x: u32, feeds: bool) -> bool {
+fn resolution_rest_payable(cx: &Cx, asker: Asker, with: &[ObjectId], cost: &Cost, x: u32, feeds: bool) -> bool {
+    let (payer, source) = (asker.controller, asker.source);
     let obj = cx.s().obj(source);
     let live = live(cx.s(), source);
     let yours_on_battlefield = live && obj.zone.is(ZoneKind::Battlefield) && obj.controller == payer;
@@ -487,7 +486,7 @@ fn resolution_rest_payable(cx: &Cx, payer: PlayerId, source: ObjectId, with: &[O
     }
     let rest = Cost { mana: ManaCost::ZERO, ..cost.without_tap() };
     if with.is_empty() {
-        return can_pay_other_fed(cx, &asking(cx, payer, source), &rest, Judged::Activation, None, feeds) || cost.taps();
+        return can_pay_other_fed(cx, &asker, &rest, Judged::Activation, None, feeds) || cost.taps();
     }
     // "Exile it" takes every object it is (CR 731.3c), and an object pays only one part of a cost (CR 118.3): each must be
     // there to exile, and the rest is judged as though they were already gone from their zones, so that no part counts them.
@@ -501,7 +500,7 @@ fn resolution_rest_payable(cx: &Cx, payer: PlayerId, source: ObjectId, with: &[O
     }
     let sim = Cx { g: &mut copy, frame: cx.frame, cursor: cx.cursor, mana_source: cx.mana_source, entering: cx.entering,
         lineage: Vec::new(), damage: None, asked_at: cx.asked_at, doer: cx.doer, producing: None, reached: None };
-    can_pay_other_fed(&sim, &asking(cx, payer, source), &rest, Judged::Activation, None, feeds) || cost.taps()
+    can_pay_other_fed(&sim, &asker, &rest, Judged::Activation, None, feeds) || cost.taps()
 }
 
 /// Whether an object is somewhere it can be found by its id: still the same object.

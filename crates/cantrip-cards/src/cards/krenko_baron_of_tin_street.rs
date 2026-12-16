@@ -24,7 +24,7 @@ fn artifact_is_put_into_a_graveyard_from_the_battlefield(q: &dyn Query, _: Objec
 /// "You may pay {R}. If you do, create a 1/1 red Goblin creature token. It gains haste until end of turn." (CR 118.12, 608.2c-d,
 /// 702.10): the cost is paid as the ability resolves, the token is created only if it was, and the token alone gets haste.
 fn pay_for_a_hasty_goblin(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if g.may_pay(item.controller, item.object, item.object, cost("{R}"), &PAY)? {
+    if g.may_pay(g.item_asker(item, item.controller), item.object, cost("{R}"), &PAY)? {
         g.end_sentence();
         let made = tokens::create(g, item.controller, &GOBLIN, 1)?;
         g.end_sentence();

@@ -6,7 +6,7 @@ const PAY: Question = Question::new("Pay", "pay {cost} to tap enchanted permanen
 
 /// "When this Aura enters, you may pay {3}. If you do, tap enchanted permanent" (CR 118.12, 303.4m).
 fn may_pay_to_tap(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if g.may_pay(item.controller, item.object, item.object, cost("{3}"), &PAY)? {
+    if g.may_pay(g.item_asker(item, item.controller), item.object, cost("{3}"), &PAY)? {
         tap_attached(g, item);
     }
     Ok(())

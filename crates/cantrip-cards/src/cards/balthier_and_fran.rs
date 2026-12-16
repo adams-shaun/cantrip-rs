@@ -32,7 +32,7 @@ fn vehicle_crewed_by_this_attacks(q: &dyn Query, me: &Asker, event: &Event) -> O
 
 /// "You may pay {1}{R}{G}. If you do, after this phase, there is an additional combat phase." (CR 500.8)
 fn pay_for_an_additional_combat_phase(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if g.may_pay(item.controller, item.object, item.object, cost("{1}{R}{G}"), &PAY)? {
+    if g.may_pay(g.item_asker(item, item.controller), item.object, cost("{1}{R}{G}"), &PAY)? {
         g.add_combat_phase();
     }
     Ok(())

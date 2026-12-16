@@ -875,7 +875,7 @@ pub fn counter_unless_pays(g: &mut dyn Game, item: &StackItem, slot: usize, cost
 pub fn counter_unless_pays_reporting(g: &mut dyn Game, item: &StackItem, slot: usize, cost: ManaCost) -> Result<Option<(ObjectId, bool)>, Suspend> {
     let Some(spell) = targets::object(g, item, slot) else { return Ok(None) };
     let payer = g.controller(spell);
-    let paid = g.may_pay_worded(payer, item.object, spell, Cost { mana: cost, ..Cost::NONE }, countered_unless_paid(Target::Object(spell)))?;
+    let paid = g.may_pay_worded(g.item_asker(item, payer), spell, Cost { mana: cost, ..Cost::NONE }, countered_unless_paid(Target::Object(spell)))?;
     if !paid {
         g.counter(spell);
     }
@@ -890,7 +890,7 @@ pub fn counter_unless_pays_reporting(g: &mut dyn Game, item: &StackItem, slot: u
 pub fn counter_unless_pays_x(g: &mut dyn Game, item: &StackItem, slot: usize, x: u32) -> Result<Option<(ObjectId, bool)>, Suspend> {
     let Some(spell) = targets::object(g, item, slot) else { return Ok(None) };
     let payer = g.controller(spell);
-    let paid = g.may_pay_worded(payer, item.object, spell, of_mana(ManaCost::defined_x(x)), countered_unless_paid(Target::Object(spell)))?;
+    let paid = g.may_pay_worded(g.item_asker(item, payer), spell, of_mana(ManaCost::defined_x(x)), countered_unless_paid(Target::Object(spell)))?;
     if !paid {
         g.counter(spell);
     }
@@ -910,7 +910,7 @@ pub fn counter_unless_pays_else_exile(g: &mut dyn Game, item: &StackItem, slot: 
     let Some(spell) = targets::object(g, item, slot) else { return Ok(()) };
     let payer = g.controller(spell);
     let wording = counter_unless_wording(Target::Object(spell), &COUNTERED_AND_EXILED_UNLESS_PAID);
-    if !g.may_pay_worded(payer, item.object, spell, Cost { mana: cost, ..Cost::NONE }, wording)? {
+    if !g.may_pay_worded(g.item_asker(item, payer), spell, Cost { mana: cost, ..Cost::NONE }, wording)? {
         g.counter_to(spell, CounterTo::Exile);
     }
     Ok(())

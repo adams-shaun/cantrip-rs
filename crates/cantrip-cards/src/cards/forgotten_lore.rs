@@ -43,8 +43,7 @@ fn target_opponent_chooses_card_in(
         g.end_sentence();
         let paid_2 = g
             .may_pay(
-                item.controller,
-                item.object,
+                g.item_asker(item, item.controller),
                 item.object,
                 cost("{G}"),
                 &PAY_QUESTION,

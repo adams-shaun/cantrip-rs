@@ -6,7 +6,7 @@ static PAY_QUESTION: Question = Question::new("Pay", "pay {cost}?", "", "Pay {co
 
 /// The granted ability belongs to each creature: its controller pays, or that creature is destroyed (CR 118.12, 701.8).
 fn upkeep(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    let paid = g.may_pay(item.controller, item.object, item.object, cost("{1}"), &PAY_QUESTION)?;
+    let paid = g.may_pay(g.item_asker(item, item.controller), item.object, cost("{1}"), &PAY_QUESTION)?;
     g.end_sentence();
     if !paid {
         g.destroy_all(&[item.object]);

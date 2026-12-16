@@ -10,7 +10,7 @@ fn counter_target_activated_ability_artifact(
     let Target::Ability(serial) = g.state().target(item, 0) else { return Ok(()) };
     let payer = g.state().stack.iter().find(|entry| entry.serial == serial).map(|entry| entry.controller);
     if let Some(payer) = payer
-        && !g.may_pay(payer, item.object, item.object, cost("{W}"), &PAY_QUESTION)?
+        && !g.may_pay(g.item_asker(item, payer), item.object, cost("{W}"), &PAY_QUESTION)?
     {
         // The target was checked at the start of resolution (CR 608.2b). Mana abilities used
         // during payment can change its source's types, but do not cause another legality check.

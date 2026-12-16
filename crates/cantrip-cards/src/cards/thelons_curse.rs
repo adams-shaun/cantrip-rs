@@ -27,7 +27,7 @@ fn upkeep(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let chosen = choose::select(g, player, item.object, Purpose::Choose, among, rule)?;
     let price = cost("{U}").mana.times(chosen.len() as u32);
     let paid = match price {
-        Some(mana) if !chosen.is_empty() => g.may_pay(player, item.object, item.object, Cost::mana(mana), &PAY_QUESTION)?,
+        Some(mana) if !chosen.is_empty() => g.may_pay(g.item_asker(item, player), item.object, Cost::mana(mana), &PAY_QUESTION)?,
         _ => false,
     };
     g.end_sentence();

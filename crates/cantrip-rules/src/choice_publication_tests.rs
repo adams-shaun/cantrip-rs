@@ -86,7 +86,7 @@ const PAY: Question = Question::new("Pay", "pay {cost}?", "", "Pay {cost}", "Dec
 fn each_player_may_pay(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
     g.choosing_in_turn(true, &mut |g| {
         for p in g.state().apnap().collect::<Vec<_>>() {
-            g.may_pay(p, item.object, item.object, cost("{0}"), &PAY)?;
+            g.may_pay(g.item_asker(item, p), item.object, cost("{0}"), &PAY)?;
         }
         Ok(())
     })

@@ -128,16 +128,17 @@ fn paid_if<T>(g: &mut dyn Game, of: Option<T>, pay: impl FnOnce(&mut dyn Game, T
 fn pay(g: &mut dyn Game, item: &StackItem, payment: Payment, age: u32) -> Result<bool, Suspend> {
     let (payer, this) = (item.controller, item.object);
     let may = |g: &mut dyn Game, question: &'static Question| Ok(matches!(g.ask(payer, RequestKind::May { source: this, purpose: Purpose::Ask(question) })?, Answer::Yes));
+    let asker = g.item_asker(item, payer);
     match payment {
         // A total past what a count kept in a byte holds ({X}, hybrid Phyrexian symbols) is not offered (`ManaCost::times`).
-        Payment::Mana(mana) => paid_if(g, mana.times(age), |g, total| g.may_pay_cumulative_upkeep(payer, this, this, Cost::mana(total), &PAY)),
+        Payment::Mana(mana) => paid_if(g, mana.times(age), |g, total| g.may_pay_cumulative_upkeep(asker, this, Cost::mana(total), &PAY)),
         Payment::ManaAndLife(mana, life) => {
             let total = mana.times(age).map(|mana| (mana, u32::from(life) * age));
-            paid_if(g, total, |g, (mana, life)| g.may_pay_cumulative_upkeep(payer, this, this, Cost::mana(mana).plus_life(life), &PAY))
+            paid_if(g, total, |g, (mana, life)| g.may_pay_cumulative_upkeep(asker, this, Cost::mana(mana).plus_life(life), &PAY))
         }
-        Payment::Life(life) => g.may_pay(payer, this, this, Cost::pay_life(u32::from(life) * age), &PAY),
-        Payment::Sacrifice(filter) => g.may_pay(payer, this, this, Cost::sacrifice(age, filter), &SACRIFICE),
-        Payment::PutMinusOneMinusOneCounterOnThis => g.may_pay(payer, this, this, put_counters(CounterKind::MinusOne, age), &COUNTER_ON_THIS),
+        Payment::Life(life) => g.may_pay(asker, this, Cost::pay_life(u32::from(life) * age), &PAY),
+        Payment::Sacrifice(filter) => g.may_pay(asker, this, Cost::sacrifice(age, filter), &SACRIFICE),
+        Payment::PutMinusOneMinusOneCounterOnThis => g.may_pay(asker, this, put_counters(CounterKind::MinusOne, age), &COUNTER_ON_THIS),
         Payment::PutPlusOnePlusOneCounterOnAnOpposingCreature => {
             // Paid zero times, with no age counter on it (Solemnity's ruling), the cost is always payable.
             if (age > 0 && opposing_creatures(g, payer).is_empty()) || !may(g, &COUNTER_ON_OPPOSING)? {

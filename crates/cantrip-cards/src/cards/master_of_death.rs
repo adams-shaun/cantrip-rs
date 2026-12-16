@@ -14,7 +14,7 @@ fn in_graveyard(q: &dyn Query, asker: &Asker) -> bool {
 /// You may pay 1 life. If you do, return it to your hand. Only a player with the life is asked (CR 119.4).
 fn pay_to_return(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let card = item.object;
-    if g.may_pay(item.controller, card, card, life(1), &ASK)? {
+    if g.may_pay(g.item_asker(item, item.controller), card, life(1), &ASK)? {
         g.return_to_hand(&[card]);
     }
     Ok(())

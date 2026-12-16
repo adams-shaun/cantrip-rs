@@ -7,7 +7,9 @@ use cantrip_oracle as oracle;
 fn sacrifice_or_damage(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let player = PlayerId(item.data[0] as u8);
     let Some(artifact) = item.subject.object() else { return Ok(()) };
-    let paid = g.may_pay(player, artifact, artifact, SACRIFICE_THIS, &PAY_QUESTION)?;
+    // Asked as the Aura's ability, of the artifact its "sacrifice" names.
+    let asker = Asker { source: artifact, by: None, ..g.item_asker(item, player) };
+    let paid = g.may_pay(asker, artifact, SACRIFICE_THIS, &PAY_QUESTION)?;
     g.end_sentence();
     if !paid {
         g.damage(item.object, Target::Player(player), 2);

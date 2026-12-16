@@ -57,7 +57,7 @@ fn destroy_it_unless_paid(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Re
     let Some(land) = land(g, item) else { return Ok(()) };
     let payer = g.controller(land);
     let mana = ManaCost { generic: 1, ..ManaCost::ZERO };
-    if !g.may_pay(payer, item.object, land, Cost { mana, ..Cost::NONE }, &DESTROY_UNLESS)? {
+    if !g.may_pay(g.item_asker(item, payer), land, Cost { mana, ..Cost::NONE }, &DESTROY_UNLESS)? {
         g.destroy(land);
     }
     Ok(())

@@ -607,7 +607,7 @@ pub fn ward_counter(g: &mut dyn Game, item: &StackItem) {
 fn ward_effect<const N: u8>(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let payer = PlayerId(item.data[0] as u8);
     let wording = countered_unless_paid(item.subject);
-    if !g.may_pay_worded(payer, item.object, ward_targeted_by(item), Cost { mana: generic(N as u32), ..Cost::NONE }, wording)? {
+    if !g.may_pay_worded(g.item_asker(item, payer), ward_targeted_by(item), Cost { mana: generic(N as u32), ..Cost::NONE }, wording)? {
         ward_counter(g, item);
     }
     Ok(())

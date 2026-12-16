@@ -11,7 +11,7 @@ const TRANSFORM: Question = Question::new("Transform", "pay {cost} and exile eig
 /// has not transformed since (CR 701.27g).
 fn pay_and_exile_to_transform(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let cost = Cost { mana: mana("{4}{U}{U}{B}{B}"), ..exile_from_graveyard(8) };
-    if g.may_pay(item.controller, item.object, item.object, cost, &TRANSFORM)? {
+    if g.may_pay(g.item_asker(item, item.controller), item.object, cost, &TRANSFORM)? {
         g.transform_by(item.object, item)?;
     }
     Ok(())

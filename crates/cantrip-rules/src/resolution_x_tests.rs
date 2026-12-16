@@ -40,7 +40,7 @@ fn action(kind: ActionKind) -> Answer { Answer::Act(Action::of(&ActionOption::si
 /// The options of the question asked of `cost` once X is `chosen`.
 fn offered(life: i32, mana: u32, cost: &Cost, chosen: u32) -> Vec<ActionOption> {
     let (mut g, source) = position(life, mana, vec![]);
-    assert_eq!(pay_during_resolution(&mut cx(&mut g), YOU, source, source, cost, &ASK, Some(chosen), None, None, Paying::OTHER), Err(crate::Stop::Suspend));
+    assert_eq!({ let mut c = cx(&mut g); let asker = crate::pay::resolution::test_asker(&c, YOU, source); pay_during_resolution(&mut c, asker, source, cost, &ASK, Some(chosen), None, None, Paying::OTHER) }, Err(crate::Stop::Suspend));
     let RequestKind::UnlessPays { options, .. } = &g.pending().unwrap().kind else { panic!("payment question") };
     options.clone()
 }
@@ -58,7 +58,7 @@ fn an_x_paid_in_mana_is_raised_past_a_thousand_and_paid() {
     let thousand = offered(20, 1500, &X_MANA, 1000);
     assert!(offers(&thousand, ActionKind::PayCost) && offers(&thousand, ActionKind::IncreaseX), "X = 1001 can be chosen");
     let (mut g, source) = position(20, 1500, raised_and_paid(1200));
-    assert_eq!(may_pay_x(&mut cx(&mut g), YOU, source, source, &X_MANA, PayX::ANY, &ASK), Ok(Some(1200)));
+    assert_eq!({ let mut c = cx(&mut g); let asker = crate::pay::resolution::test_asker(&c, YOU, source); may_pay_x(&mut c, asker, source, &X_MANA, PayX::ANY, &ASK) }, Ok(Some(1200)));
     assert_eq!(g.state.player(YOU).pool.total(), 300);
 }
 
@@ -70,6 +70,6 @@ fn an_x_paid_in_life_is_raised_as_far_as_the_life_there_is() {
     let all = offered(1500, 0, &X_LIFE, 1500);
     assert!(offers(&all, ActionKind::PayCost) && !offers(&all, ActionKind::IncreaseX), "1501 life can't be paid");
     let (mut g, source) = position(1500, 0, raised_and_paid(1200));
-    assert_eq!(may_pay_x(&mut cx(&mut g), YOU, source, source, &X_LIFE, PayX::ANY, &ASK), Ok(Some(1200)));
+    assert_eq!({ let mut c = cx(&mut g); let asker = crate::pay::resolution::test_asker(&c, YOU, source); may_pay_x(&mut c, asker, source, &X_LIFE, PayX::ANY, &ASK) }, Ok(Some(1200)));
     assert_eq!(g.state.player(YOU).life, 300);
 }

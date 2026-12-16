@@ -8,7 +8,7 @@ const BLIGHT: Question = Question::new("Blight", "blight 1 to give a creature ha
 /// was paid does the reflexive ability trigger and choose its target then.
 fn blight_for_haste(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let you = item.controller;
-    if g.may_pay(you, item.object, item.object, blight::cost(1), &BLIGHT)? {
+    if g.may_pay(g.item_asker(item, you), item.object, blight::cost(1), &BLIGHT)? {
         let this = g.card_id(&CARD);
         g.reflexive_trigger(item.object, you, AbilityRef::delayed(this, 0), Target::None);
     }

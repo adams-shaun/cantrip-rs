@@ -22,7 +22,7 @@ const PAY_OR_DRAW: Question = Question::new("Pay", "pay {cost}, or the ability's
 fn draw_unless_paid(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Some(payer) = item.subject.player() else { return Ok(()) };
     let x = g.chars(item.object).power.unwrap_or(0).max(0) as u32;
-    if !g.may_pay(payer, item.object, item.object, of_mana(ManaCost::defined_x(x)), &PAY_OR_DRAW)? {
+    if !g.may_pay(g.item_asker(item, payer), item.object, of_mana(ManaCost::defined_x(x)), &PAY_OR_DRAW)? {
         g.draw(item.controller, 1);
     }
     Ok(())

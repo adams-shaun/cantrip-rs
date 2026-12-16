@@ -16,7 +16,7 @@ const ASK: Question = Question::new(
 /// if a card was actually exiled, and chooses its target as it goes on the stack. A graveyard with no creature card is not asked.
 fn exile_a_creature_card(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let you = item.controller;
-    if g.may_pay(you, item.object, item.object, exile_from_graveyard_of(1, filters::creature), &ASK)? {
+    if g.may_pay(g.item_asker(item, you), item.object, exile_from_graveyard_of(1, filters::creature), &ASK)? {
         g.reflexive_trigger(item.object, you, AbilityRef::delayed(g.card_id(&CARD), 0), Target::None);
     }
     Ok(())

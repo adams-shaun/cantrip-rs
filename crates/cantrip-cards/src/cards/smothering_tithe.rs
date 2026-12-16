@@ -10,7 +10,7 @@ const PAY: Question = Question::new("Pay", "pay {cost}, or the ability's control
 /// paid (CR 118.12). A player who has left the game pays nothing (CR 800.4f), so a Treasure is made.
 fn pay_or_treasure(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Some(player) = item.subject.player() else { return Ok(()) };
-    if !g.may_pay(player, item.object, item.object, cost("{2}"), &PAY)? {
+    if !g.may_pay(g.item_asker(item, player), item.object, cost("{2}"), &PAY)? {
         tokens::create_a_treasure(g, item)?;
     }
     Ok(())

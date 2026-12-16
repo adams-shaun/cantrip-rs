@@ -33,7 +33,7 @@ const PAY_TO_DISCOVER: Question = Question::new("Pay", "pay {cost} to discover 4
 
 /// "When this creature dies, you may pay {4}. If you do, discover 4." (CR 608.2d, 118.12, 701.57a)
 fn may_pay_to_discover_4(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if g.may_pay(item.controller, item.object, item.object, cost("{4}"), &PAY_TO_DISCOVER)? {
+    if g.may_pay(g.item_asker(item, item.controller), item.object, cost("{4}"), &PAY_TO_DISCOVER)? {
         discover::discover(g, item.controller, 4)?;
     }
     Ok(())

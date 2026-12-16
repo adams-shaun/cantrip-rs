@@ -37,8 +37,7 @@ fn puppet_return(g: &mut dyn Rules, item: &StackItem, tracked: bool) -> Result<(
     g.end_sentence();
     if returned.iter().any(|&id| g.obj(id).zone.is(ZoneKind::Hand))
         && g.may_pay(
-            item.controller,
-            item.object,
+            g.item_asker(item, item.controller),
             item.object,
             cost("{U}{U}{U}"),
             &PAY,

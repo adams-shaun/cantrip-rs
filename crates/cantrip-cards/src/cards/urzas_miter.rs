@@ -13,7 +13,7 @@ fn artifact_not_sacrificed(q: &dyn Query, asker: &Asker, event: &Event) -> Optio
 /// You may pay {3}; if you do, draw a card (CR 118.12, 121.1).
 fn pay_to_draw(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     static QUESTION: Question = Question::new("Pay", "pay {cost} to draw a card?", "", "Pay {cost}", "Decline");
-    if g.may_pay(item.controller, item.object, item.object, cost("{3}"), &QUESTION)? {
+    if g.may_pay(g.item_asker(item, item.controller), item.object, cost("{3}"), &QUESTION)? {
         g.end_sentence();
         g.draw(item.controller, 1);
         g.end_sentence();

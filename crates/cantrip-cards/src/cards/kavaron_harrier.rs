@@ -11,7 +11,7 @@ const PAY: Question = Question::new("Pay", "pay {cost} to create a 2/2 Robot tok
 /// attacks what its controller chooses (the rulings, CR 508.4) and is never declared as an attacker, so nothing that triggers
 /// on attackers sees it. The delayed sacrifice (CR 603.7) is about the token made, whatever a replacement made of it.
 fn pay_for_a_robot(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if !g.may_pay(item.controller, item.object, item.object, cost("{2}"), &PAY)? {
+    if !g.may_pay(g.item_asker(item, item.controller), item.object, cost("{2}"), &PAY)? {
         return Ok(());
     }
     let robot = g.card_id(&ROBOT_2_2);

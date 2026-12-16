@@ -28,7 +28,7 @@ fn nontoken_creature_an_opponent_controls_dies(q: &dyn Query, me: &Asker, event:
 /// with its creature type (CR 205.3d). One payment returns every card of a merged creature, together, each a Treasure (CR 731.3c).
 fn pay_to_return_as_a_treasure(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Target::Object(creature) = item.subject else { return Ok(()) };
-    if !g.may_pay(item.controller, item.object, creature, cost("{1}"), &PAY)? {
+    if !g.may_pay(g.item_asker(item, item.controller), creature, cost("{1}"), &PAY)? {
         return Ok(());
     }
     let cards: Vec<(ObjectId, PlayerId, bool)> = g.found_all_after_move(creature).into_iter().map(|card| (card, item.controller, true)).collect();

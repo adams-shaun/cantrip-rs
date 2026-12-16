@@ -7,7 +7,7 @@ const ASK: Question = Question::new("Draw", "pay {cost} to draw a card?", "", "P
 
 /// "You may pay 1 life. If you do, draw a card." (CR 118.12, 121.2).
 fn draw(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if g.may_pay(item.controller, item.object, item.object, life(1), &ASK)? {
+    if g.may_pay(g.item_asker(item, item.controller), item.object, life(1), &ASK)? {
         g.draw(item.controller, 1);
     }
     Ok(())

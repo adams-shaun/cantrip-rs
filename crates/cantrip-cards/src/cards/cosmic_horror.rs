@@ -4,7 +4,7 @@ use cantrip_oracle as oracle;
 
 /// "At the beginning of your upkeep, destroy this creature unless you pay {3}{B}{B}{B}. If this creature is destroyed this way, it deals 7 damage to you." (CR 608.2c, 120.3, 701.8a).
 fn destroy_creature_unless_pay_3(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if !g.may_pay(item.controller, item.object, item.object, cost("{3}{B}{B}{B}"), &PAY_QUESTION)? {
+    if !g.may_pay(g.item_asker(item, item.controller), item.object, cost("{3}{B}{B}{B}"), &PAY_QUESTION)? {
         let destroyed = g.destroy_all(&[item.object]);
         g.end_sentence();
         if !destroyed.is_empty() {

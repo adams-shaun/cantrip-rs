@@ -36,8 +36,7 @@ fn as_creature_enters_pay_any_enters(
     let paid_0 = selected_0 == 0
         || g
             .may_pay(
-                payer_0,
-                entering.object,
+                g.enters_asker(entering, payer_0),
                 entering.object,
                 Cost::pay_life(selected_0),
                 &PAY_QUESTION,

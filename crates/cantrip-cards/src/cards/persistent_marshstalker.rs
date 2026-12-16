@@ -15,7 +15,7 @@ static RETURN: Question = Question::new(
 /// what its controller chooses or just tapped when there is nothing to attack. Once the card is no longer the object that
 /// triggered (CR 400.7) nothing is asked and nothing returns.
 fn pay_to_return_tapped_and_attacking(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if is_live(g, item.object) && g.may_pay(item.controller, item.object, item.object, cost("{2}{B}"), &RETURN)? {
+    if is_live(g, item.object) && g.may_pay(g.item_asker(item, item.controller), item.object, cost("{2}{B}"), &RETURN)? {
         hand::put_tapped_and_attacking(g, item.object, item.controller, item.object)?;
     }
     Ok(())

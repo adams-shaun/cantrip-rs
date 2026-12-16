@@ -20,7 +20,7 @@ const ASK: Question = Question::new(
 fn mill_then_may_pay(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let you = item.controller;
     let milled = g.mill(you, 3);
-    if !g.may_pay(you, item.object, item.object, cost("{1}").and(life(3)), &ASK)? {
+    if !g.may_pay(g.item_asker(item, you), item.object, cost("{1}").and(life(3)), &ASK)? {
         return Ok(());
     }
     let chosen = choose::select(g, you, item.object, Purpose::PutIntoHand, milled, select::CARD)?;

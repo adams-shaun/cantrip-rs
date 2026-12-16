@@ -27,7 +27,7 @@ fn upkeep(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
         .called("tapped blue creature");
     let chosen = choose::select(g, player, item.object, Purpose::Choose, among, rule)?;
     let paid = !chosen.is_empty()
-        && g.may_pay(player, item.object, item.object, Cost::mana(generic(4 * chosen.len() as u32)), &PAY_QUESTION)?;
+        && g.may_pay(g.item_asker(item, player), item.object, Cost::mana(generic(4 * chosen.len() as u32)), &PAY_QUESTION)?;
     g.end_sentence();
     if paid {
         g.untap_together(&chosen);

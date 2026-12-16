@@ -9,7 +9,7 @@ fn effect(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Some(spell) = targets::object(g, item, 0) else { return Ok(()) };
     let payer = g.controller(spell);
     let wording = counter_unless_wording(Target::Object(spell), &COUNTERED_AND_EXILED_UNLESS_PAID);
-    if !g.may_pay_worded(payer, item.object, spell, of_mana(ManaCost::defined_x(item.x as u32)), wording)? {
+    if !g.may_pay_worded(g.item_asker(item, payer), spell, of_mana(ManaCost::defined_x(item.x as u32)), wording)? {
         g.counter_to(spell, CounterTo::Exile);
     }
     Ok(())

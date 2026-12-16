@@ -140,7 +140,7 @@ fn lands_enter(g: &mut dyn cantrip_api::Game, _: &StackItem) -> Result<(), Suspe
     Ok(())
 }
 fn gains_unless_paid(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
-    if !g.may_pay(P1, item.object, item.object, cantrip_api::life(2), &BLOCK)? {
+    if !g.may_pay(g.item_asker(item, P1), item.object, cantrip_api::life(2), &BLOCK)? {
         g.gain_life(item.controller, 1);
     }
     Ok(())

@@ -70,7 +70,7 @@ fn decline_and_zero_payment_are_distinct() {
     for (kind, expected) in [(ActionKind::DeclineCost,None),(ActionKind::PayCost,Some(0))] {
         let (mut g,source,_,_) = position(vec![action(kind),Answer::Cards(vec![])]);
         let cost = part(&BATTLE, 0);
-        assert_eq!(may_pay_counted(&mut cx(&mut g),YOU,source,source,&cost,&ASK),Ok(expected));
+        assert_eq!({ let mut c = cx(&mut g); let asker = crate::pay::resolution::test_asker(&c, YOU, source); may_pay_counted(&mut c, asker,source,&cost,&ASK) },Ok(expected));
     }
 }
 #[test]
@@ -78,7 +78,7 @@ fn opposing_permanent_is_a_valid_payment_and_receipted() {
     let (mut g,source,theirs,_) = position(vec![]);
     g.state.agenda[0].answers = vec![(Some(YOU),action(ActionKind::PayCost)),(Some(YOU),Answer::Cards(vec![theirs]))];
     let cost = part(&BATTLE, 0);
-    assert_eq!(may_pay_counted(&mut cx(&mut g),YOU,source,source,&cost,&ASK),Ok(Some(1)));
+    assert_eq!({ let mut c = cx(&mut g); let asker = crate::pay::resolution::test_asker(&c, YOU, source); may_pay_counted(&mut c, asker,source,&cost,&ASK) },Ok(Some(1)));
     assert!(g.state.obj(theirs).became.is_some_and(|id| g.state.obj(id).zone.is(ZoneKind::Exile)));
     assert!(g.log.iter().any(|r| matches!(r.event,Event::ResolutionCostObjectPaid { object, .. } if object == theirs)));
 }
@@ -86,7 +86,7 @@ fn opposing_permanent_is_a_valid_payment_and_receipted() {
 fn second_candidate_shape_requires_its_complete_set() {
     let (mut g,source,_,_) = position(vec![]);
     let cost = part(&GRAVE, 0);
-    assert_eq!(may_pay_counted(&mut cx(&mut g),YOU,source,source,&cost,&ASK),Ok(None));
+    assert_eq!({ let mut c = cx(&mut g); let asker = crate::pay::resolution::test_asker(&c, YOU, source); may_pay_counted(&mut c, asker,source,&cost,&ASK) },Ok(None));
 }
 
 #[test]
@@ -96,7 +96,7 @@ fn redirected_payment_counts_the_paid_object_not_its_destination() {
     g.state.zone_push(Zone::BATTLEFIELD,redirect);
     g.state.agenda[0].answers = vec![(Some(YOU),action(ActionKind::PayCost)),(Some(YOU),Answer::Cards(vec![theirs]))];
     let cost = part(&BATTLE, 0);
-    assert_eq!(may_pay_counted(&mut cx(&mut g),YOU,source,source,&cost,&ASK),Ok(Some(1)));
+    assert_eq!({ let mut c = cx(&mut g); let asker = crate::pay::resolution::test_asker(&c, YOU, source); may_pay_counted(&mut c, asker,source,&cost,&ASK) },Ok(Some(1)));
     assert!(g.state.obj(theirs).became.is_some_and(|id| g.state.obj(id).zone == Zone::hand(THEM)));
     assert!(g.log.iter().any(|r| matches!(r.event,Event::ResolutionCostObjectPaid { object, .. } if object == theirs)));
 }
@@ -109,7 +109,7 @@ fn winter_shaped_graveyard_payment_accepts_four_types_among_two_cards() {
     g.state.zone_push(Zone::graveyard(YOU), a); g.state.zone_push(Zone::graveyard(YOU), b);
     g.state.agenda[0].answers = vec![(Some(YOU),action(ActionKind::PayCost)),(Some(YOU),Answer::Cards(vec![a,b]))];
     let cost = part(&GRAVE, 0);
-    assert_eq!(may_pay_counted(&mut cx(&mut g),YOU,source,source,&cost,&ASK),Ok(Some(2)));
+    assert_eq!({ let mut c = cx(&mut g); let asker = crate::pay::resolution::test_asker(&c, YOU, source); may_pay_counted(&mut c, asker,source,&cost,&ASK) },Ok(Some(2)));
     assert!(g.state.obj(a).became.is_some_and(|id| g.state.obj(id).zone.is(ZoneKind::Exile)));
     assert!(g.state.obj(b).became.is_some_and(|id| g.state.obj(id).zone.is(ZoneKind::Exile)));
 }
@@ -122,6 +122,6 @@ fn winter_shaped_graveyard_payment_refuses_a_chosen_set_short_of_four_types() {
     g.state.zone_push(Zone::graveyard(YOU), a); g.state.zone_push(Zone::graveyard(YOU), b);
     g.state.agenda[0].answers = vec![(Some(YOU),action(ActionKind::PayCost)),(Some(YOU),Answer::Cards(vec![a])),(Some(YOU),action(ActionKind::DeclineCost))];
     let cost = part(&GRAVE, 0);
-    assert_eq!(may_pay_counted(&mut cx(&mut g),YOU,source,source,&cost,&ASK),Ok(None));
+    assert_eq!({ let mut c = cx(&mut g); let asker = crate::pay::resolution::test_asker(&c, YOU, source); may_pay_counted(&mut c, asker,source,&cost,&ASK) },Ok(None));
     assert_eq!(g.state.obj(a).zone, Zone::graveyard(YOU), "two card types among the chosen cards do not pay");
 }

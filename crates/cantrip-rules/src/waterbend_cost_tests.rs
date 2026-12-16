@@ -39,7 +39,7 @@ static BENT_X: CardDef = CardDef {
 const PAY: Question = Question::new("Waterbend", "waterbend {cost}?", "", "Waterbend", "Don't");
 
 fn gain_five_if_bent(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
-    if g.may_pay(item.controller, item.object, item.object, Cost::waterbend(2, 0), &PAY)? {
+    if g.may_pay(g.item_asker(item, item.controller), item.object, Cost::waterbend(2, 0), &PAY)? {
         g.gain_life(item.controller, 5);
     }
     Ok(())
@@ -62,7 +62,7 @@ static BENT_ONE: CardDef = CardDef { name: "Waterbend Test Bent One", additional
 static KICKED: CardDef = CardDef { name: "Waterbend Test Kicked", kicker: waterbend_kicker(ManaCost { generic: 1, ..ManaCost::ZERO }), ..MAY_BEND_SPELL };
 
 fn gain_five_if_bent_one(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
-    if g.may_pay(item.controller, item.object, item.object, Cost::waterbend(1, 0), &PAY)? {
+    if g.may_pay(g.item_asker(item, item.controller), item.object, Cost::waterbend(1, 0), &PAY)? {
         g.gain_life(item.controller, 5);
     }
     Ok(())
@@ -74,7 +74,7 @@ static MAY_BEND_ONE: CardDef = CardDef { name: "Waterbend Test May Bend One", sp
 const PAY_ONE: Question = Question::new("PayOne", "pay {cost}?", "", "Pay", "Don't");
 
 fn gain_five_if_paid(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
-    if g.may_pay(item.controller, item.object, item.object, cost("{1}"), &PAY_ONE)? {
+    if g.may_pay(g.item_asker(item, item.controller), item.object, cost("{1}"), &PAY_ONE)? {
         g.gain_life(item.controller, 5);
     }
     Ok(())

@@ -13,7 +13,7 @@ const ASK: Question = Question::new("PayForModes", "pay {G} up to three times?",
 
 /// "You may pay {G} up to three times. When you pay this cost one or more times, choose up to that many - ..."
 fn pay_up_to_three(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
-    let paid = g.may_pay_times(item.controller, item.object, item.object, mana("{G}"), 3, &ASK)?;
+    let paid = g.may_pay_times(g.item_asker(item, item.controller), item.object, mana("{G}"), 3, &ASK)?;
     if paid > 0 {
         let this = g.card_id(&HATCH);
         g.reflexive_trigger_counted(item.object, item.controller, AbilityRef::delayed(this, 0), Target::None, paid);

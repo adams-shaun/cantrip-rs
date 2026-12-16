@@ -1075,7 +1075,7 @@ const PAY_TO_DRAW: Question = Question::new("DrawCard", "pay {cost} to draw a ca
 /// whether to pay `payment`, and draws one card only if they did. Venus, Torn Between Worlds ({U}), Uhura, Xenolinguist and Mentor
 /// of the Meek ({1}) print it.
 pub fn may_pay_to_draw(g: &mut dyn Game, item: &StackItem, payment: Cost) -> Result<(), Suspend> {
-    if g.may_pay(item.controller, item.object, item.object, payment, &PAY_TO_DRAW)? {
+    if g.may_pay(g.item_asker(item, item.controller), item.object, payment, &PAY_TO_DRAW)? {
         draw(g, item, 1)?;
     }
     Ok(())
@@ -1897,7 +1897,7 @@ pub const UPKEEP_DAMAGE_PREVENTED_BY_MANA_PAID: GrantedPreventionDef =
 
 fn pay_then_upkeep_damage_preventing_paid(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let player = PlayerId(item.data[0] as u8);
-    let paid = g.may_pay_times(player, item.object, item.object, mana("{1}"), ANY_NUMBER_OF_TIMES, &PAY_TO_PREVENT_AURA_DAMAGE)?;
+    let paid = g.may_pay_times(g.item_asker(item, player), item.object, mana("{1}"), ANY_NUMBER_OF_TIMES, &PAY_TO_PREVENT_AURA_DAMAGE)?;
     g.damage_preventing(item.object, Target::Player(player), 2, paid, item.ability.card, 0);
     Ok(())
 }
@@ -2466,7 +2466,7 @@ pub fn exile_target_then_return_with_a_plus_one_counter(g: &mut dyn Game, item: 
 /// Brass Man and Mana Vault print this; the payment is offered even if the source has left.
 pub fn may_pay_to_untap_self(g: &mut dyn Game, item: &StackItem, payment: Cost) -> Result<(), Suspend> {
     static QUESTION: Question = Question::new("UntapSource", "pay {cost} to untap {subject}?", "", "Pay {cost}", "Decline");
-    let paid = g.may_pay(item.controller, item.object, item.object, payment, &QUESTION)?;
+    let paid = g.may_pay(g.item_asker(item, item.controller), item.object, payment, &QUESTION)?;
     g.end_sentence();
     if paid && crate::targets::permanent(g, item.object) {
         g.untap(item.object);
@@ -2479,7 +2479,7 @@ pub fn may_pay_to_untap_self(g: &mut dyn Game, item: &StackItem, payment: Cost) 
 /// mana abilities used to pay can change its legality or remove its incarnation before the untap.
 pub fn may_pay_three_to_untap_target(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     static QUESTION: Question = Question::new("Pay", "pay {cost} to untap target permanent?", "", "Pay {cost}", "Decline");
-    let paid = g.may_pay(item.controller, item.object, item.object, cost("{3}"), &QUESTION)?;
+    let paid = g.may_pay(g.item_asker(item, item.controller), item.object, cost("{3}"), &QUESTION)?;
     g.end_sentence();
     if paid {
         if let Target::Object(target) = g.state().target(item, 0) {
@@ -2494,7 +2494,7 @@ pub fn may_pay_three_to_untap_target(g: &mut dyn Game, item: &StackItem) -> Resu
 /// `payment` or sacrifices the source. Arcades Sabboth and Phantasmal Forces print it at the beginning of their controller's upkeep.
 pub fn sacrifice_this_unless_pay(g: &mut dyn Game, item: &StackItem, payment: Cost) -> Result<(), Suspend> {
     static QUESTION: Question = Question::new("Pay", "pay {cost}?", "If you don't, sacrifice {subject} if you control it", "Pay {cost}", "Don't pay").no_default();
-    if !g.may_pay(item.controller, item.object, item.object, payment, &QUESTION)? {
+    if !g.may_pay(g.item_asker(item, item.controller), item.object, payment, &QUESTION)? {
         g.sacrifice(item.controller, &[item.object]);
     }
     Ok(())
@@ -2506,7 +2506,7 @@ pub fn sacrifice_this_unless_pay(g: &mut dyn Game, item: &StackItem, payment: Co
 /// Tester of the Tangential, Fire Lord Sozin and Wildborn Preserver print it; `question` is the card's own wording of the payment.
 pub fn may_pay_x_then_when_you_do(g: &mut dyn Game, item: &StackItem, card: &'static CardDef, question: &'static Question, subject: Target) -> Result<(), Suspend> {
     let you = item.controller;
-    if let Some(x) = g.may_pay_x(you, item.object, item.object, cost("{X}"), PayX::ANY, question)? {
+    if let Some(x) = g.may_pay_x(g.item_asker(item, you), item.object, cost("{X}"), PayX::ANY, question)? {
         let this = g.card_id(card);
         g.reflexive_trigger_counted(item.object, you, AbilityRef::delayed(this, 0), subject, x);
     }
@@ -2519,7 +2519,7 @@ pub fn may_pay_x_then_when_you_do(g: &mut dyn Game, item: &StackItem, card: &'st
 /// Passenger Ferry, Zoraline, Cosmos Caller, Speed, Young Avenger, Weapons Vendor, Lich's Relic and Sylvia Tilly, Joy of
 /// Discovery print it; `question` is the card's own wording of the payment.
 pub fn may_pay_then_when_you_do(g: &mut dyn Game, item: &StackItem, card: &'static CardDef, payment: Cost, question: &'static Question) -> Result<(), Suspend> {
-    if g.may_pay(item.controller, item.object, item.object, payment, question)? {
+    if g.may_pay(g.item_asker(item, item.controller), item.object, payment, question)? {
         let this = g.card_id(card);
         g.reflexive_trigger(item.object, item.controller, AbilityRef::delayed(this, 0), Target::None);
     }
@@ -2757,7 +2757,7 @@ const PAY_TO_GAIN_LIFE: Question = Question::new("GainLife", "pay {cost} to gain
 /// "You may pay [cost]. If you do, you gain 1 life." (CR 608.2d, 118.12, 119.3) as the ability resolves: its controller is asked
 /// whether to pay `cost`, and gains 1 life only if they did. Farmstead, Ivory Cup and Soul Net print it.
 pub fn may_pay_to_gain_life(g: &mut dyn Game, item: &StackItem, cost: Cost) -> Result<(), Suspend> {
-    if g.may_pay(item.controller, item.object, item.object, cost, &PAY_TO_GAIN_LIFE)? {
+    if g.may_pay(g.item_asker(item, item.controller), item.object, cost, &PAY_TO_GAIN_LIFE)? {
         g.gain_life(item.controller, 1);
     }
     Ok(())
@@ -2771,7 +2771,7 @@ const PAY_TO_RETURN_THIS_TO_HAND: Question =
 /// the graveyard by then is a new object and is not returned (CR 400.7). Killian's Confidence, Gabriel Lorca, Mirror Menace,
 /// Shambling Cie'th and Furious Forebear print it.
 pub fn may_pay_to_return_this_to_hand(g: &mut dyn Game, item: &StackItem, cost: Cost) -> Result<(), Suspend> {
-    if g.may_pay(item.controller, item.object, item.object, cost, &PAY_TO_RETURN_THIS_TO_HAND)? {
+    if g.may_pay(g.item_asker(item, item.controller), item.object, cost, &PAY_TO_RETURN_THIS_TO_HAND)? {
         return_this_to_hand(g, item)?;
     }
     Ok(())
@@ -2851,7 +2851,7 @@ const PAY_OR_THEY_MAY_DRAW: Question = Question::new("Pay", "pay {cost}, or the 
 /// player decides whether or not to pay"). Mystic Remora ({4}) and Rhystic Study ({1}) print it.
 pub fn may_draw_a_card_unless_that_player_pays(g: &mut dyn Game, item: &StackItem, cost: Cost) -> Result<(), Suspend> {
     let Some(payer) = item.subject.player() else { return Ok(()) };
-    if !g.may_pay(payer, item.object, item.object, cost, &PAY_OR_THEY_MAY_DRAW)? {
+    if !g.may_pay(g.item_asker(item, payer), item.object, cost, &PAY_OR_THEY_MAY_DRAW)? {
         may_draw_a_card(g, item)?;
     }
     Ok(())
@@ -3812,7 +3812,7 @@ const TRANSFORM: Question = Question::new("Transform", "pay {cost} to transform 
 /// ability was put onto the stack (CR 701.27g). The mana paid is no spell's, so mana for spells can't pay it (CR 106.6).
 /// Ashling, Rekindled and Sygg, Wanderwine Wisdom print it.
 pub fn may_pay_to_transform(g: &mut dyn Game, item: &StackItem, cost: ManaCost) -> Result<(), Suspend> {
-    if g.may_pay(item.controller, item.object, item.object, of_mana(cost), &TRANSFORM)? {
+    if g.may_pay(g.item_asker(item, item.controller), item.object, of_mana(cost), &TRANSFORM)? {
         g.transform_by(item.object, item)?;
     }
     Ok(())
@@ -4218,7 +4218,7 @@ pub fn may_pay_to_return_this_to_the_battlefield(
     question: &'static Question,
     counters: &[(CounterKind, i32)],
 ) -> Result<(), Suspend> {
-    if is_live(g, item.object) && g.may_pay(item.controller, item.object, item.object, price, question)? {
+    if is_live(g, item.object) && g.may_pay(g.item_asker(item, item.controller), item.object, price, question)? {
         g.put_onto_battlefield_with_counters(item.object, item.controller, false, counters)?;
     }
     Ok(())

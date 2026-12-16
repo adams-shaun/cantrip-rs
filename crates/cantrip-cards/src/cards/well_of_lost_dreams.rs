@@ -11,7 +11,7 @@ const PAY_X: Question = Question::new("Pay", "pay {X}?", "If you do, draw X card
 /// draw X cards. Declining draws nothing.
 fn pay_x_draw_x(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let you = item.controller;
-    let Some(x) = g.may_pay_x(you, item.object, item.object, cost("{X}"), PayX::up_to(item.data[0]), &PAY_X)? else { return Ok(()) };
+    let Some(x) = g.may_pay_x(g.item_asker(item, you), item.object, cost("{X}"), PayX::up_to(item.data[0]), &PAY_X)? else { return Ok(()) };
     g.draw(you, x);
     Ok(())
 }

@@ -5,7 +5,7 @@ use cantrip_oracle as oracle;
 /// "This enchantment deals 2 damage to that player unless they pay {2}." (CR 608.2, 120.3, 118.12).
 fn damage_that_player_unless_they_pay(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Some(player) = item.subject.player() else { return Ok(()) };
-    if !g.may_pay(player, item.object, item.object, cost("{2}"), &PAY_QUESTION)? {
+    if !g.may_pay(g.item_asker(item, player), item.object, cost("{2}"), &PAY_QUESTION)? {
         g.damage(item.object, item.subject, 2);
     }
     Ok(())

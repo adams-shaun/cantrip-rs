@@ -11,7 +11,7 @@ const ASK: Question = Question::new("Discard", "discard a land card?", "If you d
 /// never asked: the payment is impossible, and it goes to the graveyard.
 fn enters(g: &mut dyn Game, entering: &mut Entering) -> Result<(), Suspend> {
     let player = entering.controller;
-    if !g.may_pay(player, entering.object, entering.object, discard(1, filters::land), &ASK)? {
+    if !g.may_pay(g.enters_asker(entering, player), entering.object, discard(1, filters::land), &ASK)? {
         entering.instead = Some(Zone::graveyard(g.obj(entering.object).owner));
     }
     Ok(())

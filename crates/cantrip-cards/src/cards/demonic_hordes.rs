@@ -14,7 +14,7 @@ fn tap_and_sacrifice_a_land_unless_pay(g: &mut dyn Game, item: &StackItem) -> Re
         "Don't pay",
     )
     .no_default();
-    if g.may_pay(item.controller, item.object, item.object, cost("{B}{B}{B}"), &QUESTION)? {
+    if g.may_pay(g.item_asker(item, item.controller), item.object, cost("{B}{B}{B}"), &QUESTION)? {
         return Ok(());
     }
     g.tap(item.object);

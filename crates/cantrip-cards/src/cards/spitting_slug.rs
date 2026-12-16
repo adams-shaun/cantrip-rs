@@ -6,7 +6,7 @@ use cantrip_oracle as oracle;
 /// are is read as the Slug last existed on the battlefield if it has left it (CR 608.2h), both the creatures it blocks and the
 /// ones blocking it.
 fn resolve(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    let paid = g.may_pay(item.controller, item.object, item.object, cost("{1}{G}"), &PAY_QUESTION)?;
+    let paid = g.may_pay(g.item_asker(item, item.controller), item.object, cost("{1}{G}"), &PAY_QUESTION)?;
     g.end_sentence();
     if paid {
         effects::this_gains_first_strike(g, item)?;

@@ -10,7 +10,7 @@ fn swamp(q: &dyn Query, asker: &Asker, id: ObjectId) -> bool {
 /// "When this creature enters, sacrifice it unless you sacrifice two Swamps." (CR 608.2c, 701.21a, 118.12): a payer who
 /// can't sacrifice two Swamps is not asked (CR 118.3).
 fn sacrifice_unless_sacrifice_two_swamps(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if !g.may_pay(item.controller, item.object, item.object, sacrifice(2, swamp), &PAY_QUESTION)? {
+    if !g.may_pay(g.item_asker(item, item.controller), item.object, sacrifice(2, swamp), &PAY_QUESTION)? {
         g.sacrifice(item.controller, &[item.object]);
     }
     Ok(())

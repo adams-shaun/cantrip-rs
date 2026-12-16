@@ -14,7 +14,7 @@ fn target_player_reveals_card_random(
     g.end_sentence();
 
     let life_cost = if g.chars(card).is(CardType::Land) { 1 } else { g.mana_value(card) };
-    if !g.may_pay(player, item.object, card, Cost::pay_life(life_cost), &PAY_QUESTION)? {
+    if !g.may_pay(g.item_asker(item, player), card, Cost::pay_life(life_cost), &PAY_QUESTION)? {
         g.discard_revealed(&shown);
     }
     g.end_sentence();

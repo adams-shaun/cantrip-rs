@@ -38,7 +38,7 @@ fn prevent_unpaid(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
                 chosen
             };
             remaining.retain(|&id| id != creature);
-            if !g.may_pay(player, item.object, creature, cost("{2}{R}"), &PAY)? {
+            if !g.may_pay(g.item_asker(item, player), creature, cost("{2}{R}"), &PAY)? {
                 unpaid.push(creature);
             }
         }

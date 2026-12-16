@@ -62,7 +62,7 @@ fn effect(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     };
     let mut back = Vec::new();
     for card in chosen {
-        if !g.may_pay(you, item.object, card, life(4), &KEEP)? {
+        if !g.may_pay(g.item_asker(item, you), card, life(4), &KEEP)? {
             back.push(card);
         }
     }

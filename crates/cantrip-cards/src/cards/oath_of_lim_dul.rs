@@ -13,7 +13,7 @@ fn life_lost(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let you = item.controller;
     let mut remaining = item.data[0];
     while remaining > 0 && !g.state().zone(Zone::hand(you)).is_empty()
-        && g.may_pay(you, item.object, item.object, discard_cards(1), &DISCARD)?
+        && g.may_pay(g.item_asker(item, you), item.object, discard_cards(1), &DISCARD)?
     {
         remaining -= 1;
     }

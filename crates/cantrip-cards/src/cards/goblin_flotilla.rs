@@ -14,7 +14,7 @@ fn unless_pay_r_whenever_creature(
     item: &StackItem,
 ) -> Result<(), Suspend> {
     let paid_0 = g
-        .may_pay(item.controller, item.object, item.object, cost("{R}"), &PAY_QUESTION)?;
+        .may_pay(g.item_asker(item, item.controller), item.object, cost("{R}"), &PAY_QUESTION)?;
     g.end_sentence();
     if !paid_0 {
         g.delayed_trigger(

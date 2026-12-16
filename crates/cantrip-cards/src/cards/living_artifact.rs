@@ -16,7 +16,7 @@ fn remove_vitality_counter_aura_if(g: &mut dyn Game, item: &StackItem) -> Result
     if !targets::permanent(g, item.object) || g.obj(item.object).counters(CounterKind::Vitality) == 0 {
         return Ok(());
     }
-    let paid = g.may_pay(item.controller, item.object, item.object, remove_counters(CounterKind::Vitality, 1), &PAY)?;
+    let paid = g.may_pay(g.item_asker(item, item.controller), item.object, remove_counters(CounterKind::Vitality, 1), &PAY)?;
     g.end_sentence();
     if paid {
         g.gain_life(item.controller, 1);

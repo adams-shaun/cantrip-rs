@@ -1001,6 +1001,13 @@ pub trait Query {
         Asker::asking(item.object, controller, asks, (by != self.text_linked(item.object)).then_some(by))
     }
 
+    /// The static ability of `entering`'s card that replaces how it enters (`CardDef::enters`, CR 614.1c, 614.12), asking
+    /// with `controller` as its "you": what a cost it asks is paid as (`Game::may_pay`).
+    fn enters_asker(&self, entering: &Entering, controller: PlayerId) -> Asker {
+        let card = self.card_table().current(self.obj(entering.object));
+        Asker::rule(self.card_table(), self.state(), entering.object, controller, None, card, crate::RuleList::Enters, 0)
+    }
+
     /// The object `left` became when it moved to a public zone, if that object is still where the move put it (CR 400.7e):
     /// "return it to the battlefield" from a "when this dies" ability finds the card in the graveyard it went to, and
     /// nothing once that card has moved again (a new object, CR 400.7). Persist, earthbend, Enduring Innocence and Enduring Curiosity return it.
@@ -2645,20 +2652,23 @@ pub trait Game: Query {
     /// the cost and the subject's name go), its verb what the bots read it by. Whether it was paid: "if they do" (CR
     /// 118.12) asks exactly that, not what the paid-for effect did. An {X} the text defines ("unless its controller pays
     /// {X}, where X is ...", CR 107.3c) is `ManaCost::defined_x`: the payer pays it at that X or declines, and chooses nothing,
-    /// and it is a cost that contains {X} at any X, 0 included, asked even then (CR 118.5).
-    fn may_pay(&mut self, payer: PlayerId, source: ObjectId, subject: ObjectId, cost: crate::card::Cost, question: &'static Question) -> Result<bool, Suspend>;
+    /// and it is a cost that contains {X} at any X, 0 included, asked even then (CR 118.5). `asker.controller` pays it, and it
+    /// is asked as `asker` says: the spell or ability resolving (`Query::item_asker`), or the static ability whose
+    /// replacement asks it (`Query::enters_asker`, the asker a replacement is given) - `asker.source` is the object its
+    /// words call "this" (CR 118.12, 612).
+    fn may_pay(&mut self, asker: Asker, subject: ObjectId, cost: crate::card::Cost, question: &'static Question) -> Result<bool, Suspend>;
     /// `may_pay` whose words are chosen afresh each time the payment asks (`Wording`): a mana ability activated while it
     /// is paid may change what declining does (sacrificing Frenzied Baloth to Ashnod's Altar makes the creature spell it
     /// kept from being countered counterable), and the question says what is true then.
-    fn may_pay_worded(&mut self, payer: PlayerId, source: ObjectId, subject: ObjectId, cost: crate::card::Cost, wording: Wording) -> Result<bool, Suspend>;
+    fn may_pay_worded(&mut self, asker: Asker, subject: ObjectId, cost: crate::card::Cost, wording: Wording) -> Result<bool, Suspend>;
     /// `may_pay` whose "exile it" (`Cost::exile_self`) is more than one object: `source` and `with`, every object a merged
     /// permanent became as it left the battlefield (CR 731.3c: the same action is taken on each). They are exiled together
     /// as that part is paid, and none of them pays another part of the cost (CR 118.3): collect evidence never exiles one
     /// of them. Paying is offered only while each of them can be exiled. Lamplight Phoenix's "you may exile it and collect
     /// evidence 4".
-    fn may_pay_exiling(&mut self, payer: PlayerId, source: ObjectId, with: &[ObjectId], cost: crate::card::Cost, question: &'static Question) -> Result<bool, Suspend>;
+    fn may_pay_exiling(&mut self, asker: Asker, with: &[ObjectId], cost: crate::card::Cost, question: &'static Question) -> Result<bool, Suspend>;
     /// Pay the cumulative upkeep cost while its keyword ability resolves (CR 702.24a, 106.6).
-    fn may_pay_cumulative_upkeep(&mut self, payer: PlayerId, source: ObjectId, subject: ObjectId, cost: crate::card::Cost, question: &'static Question) -> Result<bool, Suspend>;
+    fn may_pay_cumulative_upkeep(&mut self, asker: Asker, subject: ObjectId, cost: crate::card::Cost, question: &'static Question) -> Result<bool, Suspend>;
     /// "You may pay {X}" and "unless [payer] pays {X}" (CR 118.12, 608.2d) where the text leaves X to the payer (CR 107.3f),
     /// the cost keeping its {X} whatever X is (`PayX`): X is chosen as it is paid, in one question that raises and lowers it
     /// and makes mana - any X from 0 up, and no higher than the text's bound where it has one ("X can't be greater than
@@ -2669,20 +2679,20 @@ pub trait Game: Query {
     /// ability that reads X is given it (`reflexive_trigger_counted`). A removal of X counters from the source
     /// (`pay::source::REMOVE_X_COUNTERS`) chooses only counters actually available, including fixed removals in the same cost; it asks for no mana abilities unless the
     /// cost also includes mana.
-    fn may_pay_x(&mut self, payer: PlayerId, source: ObjectId, subject: ObjectId, cost: crate::card::Cost, x: crate::card::PayX, question: &'static Question) -> Result<Option<u32>, Suspend>;
+    fn may_pay_x(&mut self, asker: Asker, subject: ObjectId, cost: crate::card::Cost, x: crate::card::PayX, question: &'static Question) -> Result<Option<u32>, Suspend>;
     /// `may_pay_x` whose words are chosen afresh each time the payment asks, as `may_pay_worded`'s are.
-    fn may_pay_x_worded(&mut self, payer: PlayerId, source: ObjectId, subject: ObjectId, cost: crate::card::Cost, x: crate::card::PayX, wording: Wording) -> Result<Option<u32>, Suspend>;
+    fn may_pay_x_worded(&mut self, asker: Asker, subject: ObjectId, cost: crate::card::Cost, x: crate::card::PayX, wording: Wording) -> Result<Option<u32>, Suspend>;
     /// `may_pay` for a cost of one part whose size the payer sets as they pay it ("you may discard one or more land cards",
     /// `pay::chosen::DISCARD_ONE_OR_MORE`; "you may exile any number of tokens"): how many objects it took, read from the
     /// payment's receipts, or `None` when the payer declined - the "that many" of a reflexive "when you do" (CR 603.12,
     /// `reflexive_trigger_counted`).
-    fn may_pay_counted(&mut self, payer: PlayerId, source: ObjectId, subject: ObjectId, cost: crate::card::Cost, question: &'static Question) -> Result<Option<u32>, Suspend>;
+    fn may_pay_counted(&mut self, asker: Asker, subject: ObjectId, cost: crate::card::Cost, question: &'static Question) -> Result<Option<u32>, Suspend>;
     /// "You may pay [mana] up to `most` times" (`ANY_NUMBER_OF_TIMES`: "any number of times") as the effect resolves (CR
     /// 118.12, 608.2d): one payment whose number the payer chooses as they pay it, from 1 up to `most`, in one question that
     /// raises and lowers it and makes mana, and pays `mana` that many times over. How many times it was paid, 0 when the
     /// payer declined: "when you pay this cost one or more times" (CR 603.12a) triggers once for any number above 0, and
     /// is given it (`reflexive_trigger_counted`): "that many".
-    fn may_pay_times(&mut self, payer: PlayerId, source: ObjectId, subject: ObjectId, mana: ManaCost, most: u32, question: &'static Question) -> Result<u32, Suspend>;
+    fn may_pay_times(&mut self, asker: Asker, subject: ObjectId, mana: ManaCost, most: u32, question: &'static Question) -> Result<u32, Suspend>;
     /// Whether `card` could be cast now by the ability's controller as an effect resolves (CR 608.2g), from where it
     /// is: it is not a land and has a legal target for every target it needs. The mana is not asked: a player who
     /// finds they cannot pay gives the cast up (CR 734.1). Judged for a cast without paying its mana cost, X 0 (CR

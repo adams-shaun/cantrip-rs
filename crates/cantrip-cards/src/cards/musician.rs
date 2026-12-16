@@ -5,7 +5,7 @@ use cantrip_oracle as oracle;
 /// "At the beginning of your upkeep, destroy this creature unless you pay {1} for each music counter on it," (CR 608.2, 701.8a, 118.1).
 fn granted_2(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let counters = g.state().obj(item.object).counters(CounterKind::Music) as u32;
-    let paid = g.may_pay(item.controller, item.object, item.object, Cost::mana(generic(counters)), &PAY_QUESTION)?;
+    let paid = g.may_pay(g.item_asker(item, item.controller), item.object, Cost::mana(generic(counters)), &PAY_QUESTION)?;
     g.end_sentence();
     if !paid {
         g.destroy_all(&[item.object]);

@@ -9,7 +9,7 @@ const PAY: Question = Question::new("CreateToken", "pay {cost} to create two 1/1
 /// "You may pay {1}{W}. If you do, create two 1/1 white Dog creature tokens" (CR 608.2d, 608.2c, 111.1): the payment is chosen as the
 /// ability resolves, by the controller the Equipment last had (CR 603.10a), and the Dogs are made only if it was paid, two at once.
 fn pay_for_two_dogs(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if g.may_pay(item.controller, item.object, item.object, cost("{1}{W}"), &PAY)? {
+    if g.may_pay(g.item_asker(item, item.controller), item.object, cost("{1}{W}"), &PAY)? {
         tokens::create(g, item.controller, &tokens::DOG, 2)?;
     }
     Ok(())

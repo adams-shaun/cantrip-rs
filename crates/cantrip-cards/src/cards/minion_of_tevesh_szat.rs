@@ -6,7 +6,7 @@ const PAY: Question = Question::new("Pay", "pay {cost}, or take 2 damage?", "", 
 
 /// The upkeep controller may pay {B}{B}; otherwise the Minion deals 2 damage to them (CR 118.12a, 120.3).
 fn upkeep(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if !g.may_pay(item.controller, item.object, item.object, cost("{B}{B}"), &PAY)? {
+    if !g.may_pay(g.item_asker(item, item.controller), item.object, cost("{B}{B}"), &PAY)? {
         g.damage(item.object, Target::Player(item.controller), 2);
     }
     Ok(())

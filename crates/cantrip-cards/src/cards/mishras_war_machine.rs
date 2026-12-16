@@ -13,7 +13,7 @@ const DISCARD: Question = Question::new(
 /// The controller may discard a card to avoid the damage; tap only if damage was actually dealt to that player
 /// (CR 118.12a, 120.3, 701.26a).
 fn upkeep(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if g.may_pay(item.controller, item.object, item.object, discard_cards(1), &DISCARD)? {
+    if g.may_pay(g.item_asker(item, item.controller), item.object, discard_cards(1), &DISCARD)? {
         return Ok(());
     }
     let before = g.history().head() as usize;

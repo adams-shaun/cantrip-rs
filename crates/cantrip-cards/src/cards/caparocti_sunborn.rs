@@ -9,7 +9,7 @@ const TAP_TWO: Question = Question::new("TapPermanent", "tap two untapped artifa
 /// Any untapped artifact or creature of yours counts (`untapped_you_control`): one that came under your control this turn, and
 /// Caparocti itself while it is untapped (an attacker with vigilance).
 fn may_tap_two_to_discover_3(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if g.may_pay(item.controller, item.object, item.object, Cost::tap_untapped(2, untapped_you_control::<{ card_types(&[CardType::Artifact, CardType::Creature]) }>), &TAP_TWO)? {
+    if g.may_pay(g.item_asker(item, item.controller), item.object, Cost::tap_untapped(2, untapped_you_control::<{ card_types(&[CardType::Artifact, CardType::Creature]) }>), &TAP_TWO)? {
         discover::discover(g, item.controller, 3)?;
     }
     Ok(())

@@ -8,7 +8,7 @@ const ASK: Question = Question::new("Draw", "pay {cost} to draw a card and put a
 /// paid as the ability resolves, only by a player with the life; both effects follow only when it was paid. The counter goes on
 /// Seymour Flux itself, which is no new object once it has left the battlefield (CR 400.7).
 fn pay_to_draw_and_grow(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if g.may_pay(item.controller, item.object, item.object, life(1), &ASK)? {
+    if g.may_pay(g.item_asker(item, item.controller), item.object, life(1), &ASK)? {
         g.draw(item.controller, 1);
         g.add_counters(item.object, CounterKind::PlusOne, 1);
     }

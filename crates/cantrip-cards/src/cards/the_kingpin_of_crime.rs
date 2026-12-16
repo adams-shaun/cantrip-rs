@@ -16,7 +16,7 @@ const PAY_LIFE: Question = Question::new(
 /// than 2 life can't pay it and `may_pay` does not ask them.
 fn attack(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let you = item.controller;
-    if g.may_pay(you, item.object, item.object, life(2), &PAY_LIFE)? {
+    if g.may_pay(g.item_asker(item, you), item.object, life(2), &PAY_LIFE)? {
         g.add_player_effect(you, item.object, EffectKind::CreaturesAssignDamageByToughness, Duration::EndOfTurn);
     }
     Ok(())

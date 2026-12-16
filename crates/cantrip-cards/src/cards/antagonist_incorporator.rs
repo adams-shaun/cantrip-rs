@@ -11,7 +11,7 @@ const BORG_Q: Question = Question::new("CreateToken", "pay {cost} to create a 1/
 /// "You may pay {1}. If you do, create a 1/1 colorless Borg artifact creature token." (CR 118.12, 608.2d, 111.1): the
 /// controller of the ability, which is the controller of the creature that has it, pays and gets the token.
 fn pay_for_borg(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if g.may_pay(item.controller, item.object, item.object, cost("{1}"), &BORG_Q)? {
+    if g.may_pay(g.item_asker(item, item.controller), item.object, cost("{1}"), &BORG_Q)? {
         tokens::create(g, item.controller, &BORG, 1)?;
     }
     Ok(())

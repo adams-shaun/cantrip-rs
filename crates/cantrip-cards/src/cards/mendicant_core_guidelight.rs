@@ -8,7 +8,7 @@ const COPY_Q: Question = Question::new("CopySpell", "pay {cost} to copy that art
 /// "You may pay {1}. If you do, copy it" (CR 118.12, 608.2d, 707.10): "it" is the artifact spell that was cast, and the copy
 /// becomes a token as it resolves (CR 707.10f).
 fn pay_to_copy_it(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if g.may_pay(item.controller, item.object, item.object, cost("{1}"), &COPY_Q)? {
+    if g.may_pay(g.item_asker(item, item.controller), item.object, cost("{1}"), &COPY_Q)? {
         copy::copy_the_cast_spell(g, item)?;
     }
     Ok(())

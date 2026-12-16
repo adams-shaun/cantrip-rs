@@ -20,7 +20,7 @@ const EXILE: Question = Question::new("ExileTokens", "exile tokens created with 
 /// The number removed is the cost paid, including zero (CR 118.11, 118.12).
 fn make_tokens(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let cost = remove_any_number_of_counters(CounterKind::PlusOne);
-    if let Some(n) = g.may_pay_x(item.controller, item.object, item.object, cost, PayX::ANY, &REMOVE)? {
+    if let Some(n) = g.may_pay_x(g.item_asker(item, item.controller), item.object, cost, PayX::ANY, &REMOVE)? {
         g.end_sentence();
         let card = g.card_id(&TETRAVITE);
         // By count: the counters removed can be more than a creation makes (doubled counters), never a list that long.
@@ -55,7 +55,7 @@ static EXILE_TOKENS: pay::PayRule = pay::PayRule {
 };
 
 fn reclaim(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if let Some(n) = g.may_pay_counted(item.controller, item.object, item.object, part(&EXILE_TOKENS, 0), &EXILE)? {
+    if let Some(n) = g.may_pay_counted(g.item_asker(item, item.controller), item.object, part(&EXILE_TOKENS, 0), &EXILE)? {
         g.end_sentence();
         // Each eligible token has a zone-change record and a provenance record. Within the
         // native u32 history-serial domain their count fits the i32 counter-placement domain.

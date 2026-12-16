@@ -6,7 +6,7 @@ use cantrip_oracle as oracle;
 fn upkeep(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let players: Vec<PlayerId> = g.state().apnap().collect();
     for player in players {
-        if g.may_pay(player, item.object, item.object, cost("{3}"), &PAY_QUESTION)? {
+        if g.may_pay(g.item_asker(item, player), item.object, cost("{3}"), &PAY_QUESTION)? {
             return Ok(());
         }
     }

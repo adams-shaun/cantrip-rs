@@ -21,7 +21,7 @@ fn landfall_effect(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     if let Some(host) = host
         && g.chars(host).is(CardType::Creature)
         && g.obj(host).controller == item.controller
-        && g.may_pay(item.controller, me, host, cost("{1}{G}"), &COPY)?
+        && g.may_pay(g.item_asker(item, item.controller), host, cost("{1}{G}"), &COPY)?
     {
         let values = g.copiable_values(host);
         created = !g.create_token_copies_of(values, item.controller, 1)?.is_empty();

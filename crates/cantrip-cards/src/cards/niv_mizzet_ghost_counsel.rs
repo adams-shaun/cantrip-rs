@@ -11,7 +11,7 @@ const ASK: Question = Question::new("PayLife", "pay {cost} to draw that many car
 fn pay_life_to_draw(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let n = item.data[0];
     let cost = Cost::pay_life(n);
-    if g.may_pay(item.controller, item.object, item.object, cost, &ASK)? {
+    if g.may_pay(g.item_asker(item, item.controller), item.object, cost, &ASK)? {
         g.draw(item.controller, n);
     }
     Ok(())

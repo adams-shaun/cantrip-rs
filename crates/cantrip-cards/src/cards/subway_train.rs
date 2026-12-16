@@ -8,7 +8,7 @@ const PAY: Question = Question::new("Pay", "pay {cost} to search for a basic lan
 /// "When this Vehicle enters, you may pay {G}. If you do, search your library for a basic land card, reveal it, put it into
 /// your hand, then shuffle" (CR 603.6a, 118.12, 701.23): the search and the shuffle happen only when {G} was paid.
 fn pay_to_fetch(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if g.may_pay(item.controller, item.object, item.object, cost("{G}"), &PAY)? {
+    if g.may_pay(g.item_asker(item, item.controller), item.object, cost("{G}"), &PAY)? {
         lands::search_basic_land_to_hand(g, item.controller, item.object)?;
     }
     Ok(())

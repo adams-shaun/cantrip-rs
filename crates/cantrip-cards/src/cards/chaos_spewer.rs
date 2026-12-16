@@ -7,7 +7,7 @@ const PAY: Question = Question::new("Pay", "pay {cost} so that you don't blight 
 /// "You may pay {2}. If you don't, blight 2." The payment is chosen as the ability resolves; a player who declines (or can't
 /// pay) blights 2 unless they control no creature to blight (CR 701.68b).
 fn pay_or_blight(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if !g.may_pay(item.controller, item.object, item.object, cost("{2}"), &PAY)? {
+    if !g.may_pay(g.item_asker(item, item.controller), item.object, cost("{2}"), &PAY)? {
         blight::in_effect(g, item.controller, item.object, 2)?;
     }
     Ok(())

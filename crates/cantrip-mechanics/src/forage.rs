@@ -27,10 +27,10 @@ const FORAGE_BY_SACRIFICING: Question = Question::new("Forage", "forage by sacri
 /// Whether they foraged: the "if you do" of the sentence. Bushy Bodyguard and Curious Forager print it.
 pub fn may_forage(g: &mut dyn Game, item: &StackItem) -> Result<bool, Suspend> {
     let you = item.controller;
-    if g.may_pay(you, item.object, item.object, EXILE_THREE_CARDS.cost, &FORAGE_BY_EXILING)? {
+    if g.may_pay(g.item_asker(item, you), item.object, EXILE_THREE_CARDS.cost, &FORAGE_BY_EXILING)? {
         return Ok(true);
     }
-    g.may_pay(you, item.object, item.object, SACRIFICE_A_FOOD.cost, &FORAGE_BY_SACRIFICING)
+    g.may_pay(g.item_asker(item, you), item.object, SACRIFICE_A_FOOD.cost, &FORAGE_BY_SACRIFICING)
 }
 
 /// "Whenever you forage" (CR 701.61a): its controller paid a way to forage, as a cost or as an effect asked (`Event::Foraged`).

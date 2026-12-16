@@ -8,8 +8,8 @@ fn counter_unless_paid(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend
     let Some(spell) = targets::object(g, item, 0) else { return Ok(()) };
     let payer = g.controller(spell);
     let black = Wording::chosen(&PAY_BLACK, Target::Object(spell), black_words);
-    if !g.may_pay_worded(payer, item.object, spell, cost("{B}"), black)?
-        && !g.may_pay_worded(payer, item.object, spell, cost("{3}"), countered_unless_paid(Target::Object(spell)))?
+    if !g.may_pay_worded(g.item_asker(item, payer), spell, cost("{B}"), black)?
+        && !g.may_pay_worded(g.item_asker(item, payer), spell, cost("{3}"), countered_unless_paid(Target::Object(spell)))?
     {
         g.counter(spell);
     }

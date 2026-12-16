@@ -32,7 +32,7 @@ fn if_player_would_draw_card_then_steps(
     }
     let others: Vec<PlayerId> = g.state().apnap().filter(|&p| p != player).collect();
     for payer in others {
-        if g.may_pay(payer, asker.source, asker.source, life(2), &PAY_QUESTION)? {
+        if g.may_pay(Asker { controller: payer, ..*asker }, asker.source, life(2), &PAY_QUESTION)? {
             if let Some(card) = revealed {
                 g.put_into_graveyard(&[card]);
                 g.end_effect_reveal(&[card]);

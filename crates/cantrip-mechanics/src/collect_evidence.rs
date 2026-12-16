@@ -33,7 +33,7 @@ pub const fn optional(n: u32) -> OptionalCost {
 /// cards with total mana value `N` or more from their graveyard, and chooses them as they pay. Whether they collected evidence:
 /// the "if you do" of the sentence. Surveillance Monitor prints it with 4.
 pub fn may_collect_evidence<const N: u32>(g: &mut dyn Game, item: &StackItem) -> Result<bool, Suspend> {
-    g.may_pay(item.controller, item.object, item.object, cost(N), &COLLECT_EVIDENCE)
+    g.may_pay(g.item_asker(item, item.controller), item.object, cost(N), &COLLECT_EVIDENCE)
 }
 
 /// "You may collect evidence X" as the ability resolves (CR 701.59a, 107.3f, 608.2d): its controller chooses X as they pay, in
@@ -42,7 +42,7 @@ pub fn may_collect_evidence<const N: u32>(g: &mut dyn Game, item: &StackItem) ->
 /// Incinerator of the Guilty ruling). The X collected, or `None` when they declined: "when you do" (CR 603.12) is whether it is `Some`, and a
 /// reflexive ability that reads X is given it (`Game::reflexive_trigger_counted`). Incinerator of the Guilty prints it.
 pub fn may_collect_evidence_x(g: &mut dyn Game, item: &StackItem, question: &'static Question) -> Result<Option<u32>, Suspend> {
-    g.may_pay_x(item.controller, item.object, item.object, Cost { parts: PayParts::one_x(&EVIDENCE), ..Cost::NONE }, PayX::ANY, question)
+    g.may_pay_x(g.item_asker(item, item.controller), item.object, Cost { parts: PayParts::one_x(&EVIDENCE), ..Cost::NONE }, PayX::ANY, question)
 }
 
 const COLLECT_EVIDENCE: Question = Question::new("CollectEvidence", "collect evidence?", "", "Collect evidence", "Don't collect evidence");

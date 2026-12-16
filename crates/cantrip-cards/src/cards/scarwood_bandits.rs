@@ -15,7 +15,7 @@ fn gain_control_unless_paid(g: &mut dyn Game, item: &StackItem) -> Result<(), Su
     let Some(artifact) = targets::object(g, item, 0) else { return Ok(()) };
     let opponents: Vec<PlayerId> = g.state().apnap().filter(|&p| p != item.controller).collect();
     for opponent in opponents {
-        if g.may_pay(opponent, item.object, artifact, cost("{2}"), &PAY)? {
+        if g.may_pay(g.item_asker(item, opponent), artifact, cost("{2}"), &PAY)? {
             return Ok(());
         }
     }

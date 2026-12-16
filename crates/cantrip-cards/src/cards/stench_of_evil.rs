@@ -19,7 +19,7 @@ fn resolve(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let payers: Vec<PlayerId> = payments.iter().map(|&(player, _)| player).collect();
     cantrip_mechanics::players::each_in_turn(g, &payers, |g, player| {
         let count = payments.iter().find(|&&(p, _)| p == player).map_or(0, |&(_, count)| count);
-        let paid = g.may_pay_times(player, item.object, item.object, mana("{2}"), count, &PAY)?;
+        let paid = g.may_pay_times(g.item_asker(item, player), item.object, mana("{2}"), count, &PAY)?;
         if paid < count { damage.push((item.object, Target::Player(player), count - paid)); }
         Ok(())
     })?;

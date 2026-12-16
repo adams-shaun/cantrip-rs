@@ -24,7 +24,7 @@ fn exile(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 fn pay_or_return(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     // Named by the first card still in exile: a token among them ceased to exist. With none, Koya is named.
     let card = cantrip_mechanics::library::still_exiled(g, g.event_objects(item)).first().copied().unwrap_or(item.object);
-    if !g.may_pay(item.controller, item.object, card, Cost { mana: mana("{3}{B}"), ..Cost::NONE }, &KEEP_EXILED)? {
+    if !g.may_pay(g.item_asker(item, item.controller), card, Cost { mana: mana("{3}{B}"), ..Cost::NONE }, &KEEP_EXILED)? {
         delayed::return_subject_to_battlefield(g, item)?;
     }
     Ok(())

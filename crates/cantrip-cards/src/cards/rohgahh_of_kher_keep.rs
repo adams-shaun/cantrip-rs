@@ -4,7 +4,7 @@ use cantrip_oracle as oracle;
 
 /// Pay {R}{R}{R}, or tap Rohgahh and the named creatures, then an opponent gains them (CR 608.2c, 611.2a).
 fn upkeep(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    let paid = g.may_pay(item.controller, item.object, item.object, cost("{R}{R}{R}"), &PAY_QUESTION)?;
+    let paid = g.may_pay(g.item_asker(item, item.controller), item.object, cost("{R}{R}{R}"), &PAY_QUESTION)?;
     g.end_sentence();
     if paid { return Ok(()) }
 

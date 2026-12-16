@@ -6,7 +6,7 @@ use cantrip_oracle as oracle;
 fn damage_unless_paid(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Some(creature) = item.subject.object() else { return Ok(()) };
     let player = g.controller(creature);
-    if !g.may_pay(player, item.object, item.object, cost("{3}"), &PAY_QUESTION)? {
+    if !g.may_pay(g.item_asker(item, player), item.object, cost("{3}"), &PAY_QUESTION)? {
         g.damage(item.object, Target::Player(player), 3);
     }
     Ok(())

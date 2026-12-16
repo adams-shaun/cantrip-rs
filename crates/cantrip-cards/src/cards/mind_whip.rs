@@ -9,7 +9,7 @@ const PAY: Question = Question::new(
 /// The upkeep player and that creature are identified when the ability triggers (CR 603.3, 608.2h).
 fn pay_or_damage_and_tap(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let player = PlayerId(item.data[0] as u8);
-    if !g.state().in_game(player) || !g.may_pay(player, item.object, item.object, cost("{3}"), &PAY)? {
+    if !g.state().in_game(player) || !g.may_pay(g.item_asker(item, player), item.object, cost("{3}"), &PAY)? {
         g.end_sentence();
         if g.state().in_game(player) {
             g.damage(item.object, Target::Player(player), 2);

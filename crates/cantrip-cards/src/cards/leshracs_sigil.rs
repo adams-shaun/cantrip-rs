@@ -20,7 +20,7 @@ fn when_opponent_casts_green_spell(
 
 /// "Whenever an opponent casts a green spell, you may pay {B}{B}. If you do, look at that player's hand and choose a card from it. The player discards that card." (CR 608.2, 701.9a, 118.1).
 fn pay_b_b_if_do(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    let paid = g.may_pay(item.controller, item.object, item.object, cost("{B}{B}"), &PAY_QUESTION)?;
+    let paid = g.may_pay(g.item_asker(item, item.controller), item.object, cost("{B}{B}"), &PAY_QUESTION)?;
     g.end_sentence();
     if paid {
         let Target::Player(player) = item.subject else { return Ok(()) };

@@ -10,7 +10,7 @@ const PAY_TO_SCRY: Question = Question::new("Pay", "pay {cost}?", "If you do, sc
 
 /// "You may pay {1}. If you do, scry 1, then draw a card." (CR 608.2d, 118.12): the Aura's controller is asked as it resolves.
 fn may_pay_to_scry_then_draw(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if g.may_pay(item.controller, item.object, item.object, cost("{1}"), &PAY_TO_SCRY)? {
+    if g.may_pay(g.item_asker(item, item.controller), item.object, cost("{1}"), &PAY_TO_SCRY)? {
         effects::scry_then_draw::<1>(g, item)?;
     }
     Ok(())

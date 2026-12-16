@@ -165,7 +165,7 @@ pub fn enters_tapped_unless_your_turn(g: &mut dyn Game, entering: &mut Entering)
 /// "As this land enters, you may pay 2 life. If you don't, it enters tapped" (CR 614.12a): the shocklands'. Only a
 /// player with the life to pay is asked (CR 119.4, `Game::may_pay`). Blood Crypt and Breeding Pool print it.
 pub fn enters_tapped_unless_pay_two_life(g: &mut dyn Game, entering: &mut Entering) -> Result<(), Suspend> {
-    if !g.may_pay(entering.controller, entering.object, entering.object, life(2), &PAY_TWO_LIFE_OR_TAPPED)? {
+    if !g.may_pay(g.enters_asker(entering, entering.controller), entering.object, life(2), &PAY_TWO_LIFE_OR_TAPPED)? {
         entering.tapped = true;
     }
     Ok(())
@@ -174,7 +174,7 @@ pub fn enters_tapped_unless_pay_two_life(g: &mut dyn Game, entering: &mut Enteri
 /// "As this land enters, you may pay 3 life. If you don't, it enters tapped" (CR 614.12a): the modal double-faced
 /// pain lands'. Soporific Springs and Shatterskull, the Hammer Pass print it.
 pub fn enters_tapped_unless_pay_three_life(g: &mut dyn Game, entering: &mut Entering) -> Result<(), Suspend> {
-    if !g.may_pay(entering.controller, entering.object, entering.object, life(3), &PAY_THREE_LIFE_OR_TAPPED)? {
+    if !g.may_pay(g.enters_asker(entering, entering.controller), entering.object, life(3), &PAY_THREE_LIFE_OR_TAPPED)? {
         entering.tapped = true;
     }
     Ok(())

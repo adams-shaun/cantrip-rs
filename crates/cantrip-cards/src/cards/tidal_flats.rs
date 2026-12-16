@@ -31,7 +31,7 @@ fn attacking_creature_without_flying_controller(
                 }
             };
             remaining.retain(|&a| a != attacker);
-            if !g.may_pay(payer, item.object, attacker, cost("{1}"), &PAY_QUESTION)? {
+            if !g.may_pay(g.item_asker(item, payer), attacker, cost("{1}"), &PAY_QUESTION)? {
                 unpaid.push(attacker);
             }
         }

@@ -43,7 +43,7 @@ fn return_that_card_with_finality(g: &mut dyn Game, item: &StackItem) -> Result<
 /// "You may pay 3 life. If you do, return that card under your control with a finality counter on it" (CR 118.12, 119.4): the
 /// life is paid as the ability resolves, whether or not the card is still there to return (the rulings).
 fn you_may_pay_3_life_to_return_it(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if g.may_pay(item.controller, item.object, item.object, life(3), &PAY_LIFE)? {
+    if g.may_pay(g.item_asker(item, item.controller), item.object, life(3), &PAY_LIFE)? {
         return_that_card_with_finality(g, item)?;
     }
     Ok(())
@@ -53,7 +53,7 @@ fn you_may_pay_3_life_to_return_it(g: &mut dyn Game, item: &StackItem) -> Result
 /// last controller decides, and a player who can't pay (fewer than 3 life, CR 119.4) doesn't.
 fn they_may_pay_3_life_or_you_return_it(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let they = PlayerId(item.data[0] as u8);
-    if !g.may_pay(they, item.object, item.object, life(3), &PAY_LIFE)? {
+    if !g.may_pay(g.item_asker(item, they), item.object, life(3), &PAY_LIFE)? {
         return_that_card_with_finality(g, item)?;
     }
     Ok(())

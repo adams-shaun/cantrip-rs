@@ -16,7 +16,7 @@ fn land(q: &dyn Query, _: &Asker, card: ObjectId) -> bool {
 
 /// "If this would enter, you may discard a land card instead. If you don't, put it into its owner's graveyard." (Mox Diamond)
 fn discard_a_land(g: &mut dyn cantrip_api::Game, entering: &mut Entering) -> Result<(), Suspend> {
-    if !g.may_pay(entering.controller, entering.object, entering.object, discard(1, land), &DISCARD)? {
+    if !g.may_pay(g.enters_asker(entering, entering.controller), entering.object, discard(1, land), &DISCARD)? {
         entering.instead = Some(Zone::graveyard(entering.controller));
     }
     Ok(())

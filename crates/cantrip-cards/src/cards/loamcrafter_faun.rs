@@ -10,7 +10,7 @@ const ASK: Question = Question::new("Discard", "discard one or more land cards?"
 /// cards discarded. A player with no land card in hand is not asked.
 fn discard_lands(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let you = item.controller;
-    if let Some(discarded) = g.may_pay_counted(you, item.object, item.object, discard_one_or_more(filters::land), &ASK)? {
+    if let Some(discarded) = g.may_pay_counted(g.item_asker(item, you), item.object, discard_one_or_more(filters::land), &ASK)? {
         let this = g.card_id(&CARD);
         g.reflexive_trigger_counted(item.object, you, AbilityRef::delayed(this, 0), Target::None, discarded);
     }

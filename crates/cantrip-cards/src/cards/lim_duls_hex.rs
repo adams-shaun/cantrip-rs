@@ -8,8 +8,8 @@ fn player_enchantment_deals_1_damage(g: &mut dyn Game, item: &StackItem) -> Resu
     let mut unpaid: Vec<(ObjectId, Target, u32)> = Vec::new();
     // Each player's payment, or not, is told to the players after them (CR 101.4b); the damage comes after, all at once.
     players::each_in_turn(g, &players, |g, p| {
-        let paid = g.may_pay(p, item.object, item.object, cost("{B}"), &PAY_BLACK)?
-            || g.may_pay(p, item.object, item.object, cost("{3}"), &PAY_THREE)?;
+        let paid = g.may_pay(g.item_asker(item, p), item.object, cost("{B}"), &PAY_BLACK)?
+            || g.may_pay(g.item_asker(item, p), item.object, cost("{3}"), &PAY_THREE)?;
         if !paid {
             unpaid.push((item.object, Target::Player(p), 1));
         }

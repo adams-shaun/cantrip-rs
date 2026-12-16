@@ -13,7 +13,7 @@ fn pay_life_for_counters(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspe
     let Target::Object(entering) = item.subject else { return Ok(()) };
     let power = targets::power_or_last_known(g, entering).max(0);
     let cost = Cost::pay_life(power as u32);
-    if g.may_pay(item.controller, item.object, entering, cost, &ASK)? && g.is_on_battlefield(entering) {
+    if g.may_pay(g.item_asker(item, item.controller), entering, cost, &ASK)? && g.is_on_battlefield(entering) {
         g.add_counters(entering, CounterKind::PlusOne,(power) as i32);
     }
     Ok(())

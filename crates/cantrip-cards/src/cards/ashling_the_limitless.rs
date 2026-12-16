@@ -53,7 +53,7 @@ fn sacrifice_unless_pay(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspen
         [token] => (token, &IT),
         [token, ..] => (token, &EACH),
     };
-    if !g.may_pay(item.controller, item.object, token, cost("{W}{U}{B}{R}{G}"), question)? {
+    if !g.may_pay(g.item_asker(item, item.controller), token, cost("{W}{U}{B}{R}{G}"), question)? {
         delayed::sacrifice_created(g, item)?;
     }
     Ok(())

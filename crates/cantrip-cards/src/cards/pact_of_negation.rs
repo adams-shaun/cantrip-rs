@@ -25,7 +25,7 @@ fn effect(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 /// making mana while asked (CR 605.3a); one who declines, or cannot pay, loses. Passing never answers it.
 fn pay_or_lose(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     static QUESTION: Question = Question::new("Pay", "pay {cost}?", "If you don't, you lose the game", "Pay {cost}", "Don't pay").no_default();
-    if !g.may_pay(item.controller, item.object, item.object, cost("{3}{U}{U}"), &QUESTION)? {
+    if !g.may_pay(g.item_asker(item, item.controller), item.object, cost("{3}{U}{U}"), &QUESTION)? {
         g.lose_game(item.controller);
     }
     Ok(())

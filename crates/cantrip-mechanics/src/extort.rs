@@ -23,7 +23,7 @@ const QUESTION: Question = Question::new(
 /// all, which a player whose life total can't change loses none of, so with one such opponent and no other, nothing is gained.
 /// The ability targets no one.
 fn drain(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if g.may_pay(item.controller, item.object, item.object, PAY, &QUESTION)? {
+    if g.may_pay(g.item_asker(item, item.controller), item.object, PAY, &QUESTION)? {
         let lost = g.each_opponent_loses_life(item.controller, 1);
         g.gain_life(item.controller, lost);
     }

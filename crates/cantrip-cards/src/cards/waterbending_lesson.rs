@@ -12,7 +12,7 @@ fn effect(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let player = item.controller;
     g.draw(player, 3);
     g.end_sentence();
-    if !g.may_pay(player, item.object, item.object, Cost::waterbend(2, 0), &WATERBEND)? {
+    if !g.may_pay(g.item_asker(item, player), item.object, Cost::waterbend(2, 0), &WATERBEND)? {
         discard_chosen(g, player, item.object, 1)?;
     }
     Ok(())

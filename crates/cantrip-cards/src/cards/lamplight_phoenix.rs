@@ -14,7 +14,9 @@ const EXILE_AND_COLLECT: Question =
 fn exile_it_and_collect_evidence_to_return_it(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let found = g.found_all_after_move(item.object);
     let Some((&card, with)) = found.split_first() else { return Ok(()) };
-    if !g.may_pay_exiling(item.controller, card, with, EXILE_THIS.and(collect_evidence::cost(4)), &EXILE_AND_COLLECT)? {
+    // Asked as the ability, of the card its "exile it" names.
+    let asker = Asker { source: card, by: None, ..g.item_asker(item, item.controller) };
+    if !g.may_pay_exiling(asker, with, EXILE_THIS.and(collect_evidence::cost(4)), &EXILE_AND_COLLECT)? {
         return Ok(());
     }
     g.end_sentence();

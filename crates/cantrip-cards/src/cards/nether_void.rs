@@ -12,7 +12,7 @@ fn when_player_casts_spell(_: &dyn Query, _: &Asker, event: &Event) -> Option<Fi
 fn counter_unless_player_pays_3(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Some(spell) = item.subject.object() else { return Ok(()) };
     let payer = PlayerId(item.data[0] as u8);
-    if !g.may_pay_worded(payer, item.object, spell, cost("{3}"), countered_unless_paid(item.subject))? {
+    if !g.may_pay_worded(g.item_asker(item, payer), spell, cost("{3}"), countered_unless_paid(item.subject))? {
         g.counter(spell);
     }
     Ok(())

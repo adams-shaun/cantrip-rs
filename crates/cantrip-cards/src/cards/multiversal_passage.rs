@@ -12,7 +12,7 @@ fn enters(g: &mut dyn Game, entering: &mut Entering) -> Result<(), Suspend> {
     let chosen = choose::one_of(g, entering.controller, entering.object, (0..5).map(|i| Label::Card(card, i)).collect())?;
     entering.chosen_subtype = Some(TYPES[chosen as usize]);
 
-    if !g.may_pay(entering.controller, entering.object, entering.object, life(2), &cantrip_mechanics::mana::PAY_TWO_LIFE_OR_TAPPED)? {
+    if !g.may_pay(g.enters_asker(entering, entering.controller), entering.object, life(2), &cantrip_mechanics::mana::PAY_TWO_LIFE_OR_TAPPED)? {
         entering.tapped = true;
     }
     Ok(())

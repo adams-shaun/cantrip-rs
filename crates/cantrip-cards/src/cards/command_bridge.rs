@@ -14,7 +14,7 @@ fn untapped_permanent_you_control(q: &dyn Query, asker: &Asker, id: ObjectId) ->
 /// "When this land enters, sacrifice it unless you tap an untapped permanent you control" (CR 118.12a): the payment is made as the
 /// ability resolves, and when it is not made the land is sacrificed.
 fn sacrifice_unless_you_tap_a_permanent(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if !g.may_pay(item.controller, item.object, item.object, Cost::tap_untapped(1, untapped_permanent_you_control), &TAP_OR_SACRIFICE)? {
+    if !g.may_pay(g.item_asker(item, item.controller), item.object, Cost::tap_untapped(1, untapped_permanent_you_control), &TAP_OR_SACRIFICE)? {
         return effects::sacrifice_self(g, item);
     }
     Ok(())

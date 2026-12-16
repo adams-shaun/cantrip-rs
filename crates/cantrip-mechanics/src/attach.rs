@@ -404,7 +404,7 @@ const PAY_TO_UNTAP: Question = Question::new(
 /// creature to untap (CR 303.4m, 608.2h). Paralyze ({4}) and Dance of the Dead ({1}{B}) print it.
 pub fn upkeep_player_may_pay_to_untap_enchanted(g: &mut dyn Game, item: &StackItem, mana: Cost) -> Result<(), Suspend> {
     let player = PlayerId(item.data[0] as u8);
-    if g.state().in_game(player) && g.may_pay(player, item.object, item.object, mana, &PAY_TO_UNTAP)? {
+    if g.state().in_game(player) && g.may_pay(g.item_asker(item, player), item.object, mana, &PAY_TO_UNTAP)? {
         g.end_sentence();
         untap_attached(g, item);
     }

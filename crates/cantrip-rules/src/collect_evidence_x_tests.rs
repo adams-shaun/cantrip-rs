@@ -44,7 +44,7 @@ fn action(kind: ActionKind) -> Answer { Answer::Act(Action::of(&ActionOption::si
 /// The options of the question asked once X is `chosen`.
 fn offered(values: &[u8], chosen: u32) -> Vec<ActionOption> {
     let (mut g, source, _) = position(values, vec![]);
-    assert_eq!(pay_during_resolution(&mut cx(&mut g), YOU, source, source, &EVIDENCE_X, &ASK, Some(chosen), None, None, Paying::OTHER), Err(crate::Stop::Suspend));
+    assert_eq!({ let mut c = cx(&mut g); let asker = crate::pay::resolution::test_asker(&c, YOU, source); pay_during_resolution(&mut c, asker, source, &EVIDENCE_X, &ASK, Some(chosen), None, None, Paying::OTHER) }, Err(crate::Stop::Suspend));
     let RequestKind::UnlessPays { options, .. } = &g.pending().unwrap().kind else { panic!("payment question") };
     options.clone()
 }
@@ -83,7 +83,7 @@ fn collect_evidence_x_exiles_cards_with_that_total_or_more_and_is_collecting_evi
     let mut frame = Frame::new(FrameKind::Act { player: YOU });
     frame.answers = answers.into_iter().map(|a| (Some(YOU), a)).collect();
     g.state.frame_push(frame);
-    assert_eq!(may_pay_x(&mut cx(&mut g), YOU, source, source, &EVIDENCE_X, PayX::ANY, &ASK),Ok(Some(4)));
+    assert_eq!({ let mut c = cx(&mut g); let asker = crate::pay::resolution::test_asker(&c, YOU, source); may_pay_x(&mut c, asker, source, &EVIDENCE_X, PayX::ANY, &ASK) },Ok(Some(4)));
     assert!(g.state.obj(cards[1]).became.is_some() && g.state.obj(cards[2]).became.is_some(), "the two chosen are exiled");
     assert!(g.state.obj(cards[0]).became.is_none(), "the rest stay");
     assert_eq!(collected(&g), 1, "it is collecting evidence");
@@ -92,7 +92,7 @@ fn collect_evidence_x_exiles_cards_with_that_total_or_more_and_is_collecting_evi
 #[test]
 fn the_cards_are_chosen_as_collect_evidence_of_the_x_chosen() {
     let (mut g, source, cards) = position(&[1, 2, 3], vec![action(ActionKind::IncreaseX), action(ActionKind::IncreaseX), action(ActionKind::PayCost)]);
-    assert_eq!(may_pay_x(&mut cx(&mut g), YOU, source, source, &EVIDENCE_X, PayX::ANY, &ASK),Err(crate::Stop::Suspend));
+    assert_eq!({ let mut c = cx(&mut g); let asker = crate::pay::resolution::test_asker(&c, YOU, source); may_pay_x(&mut c, asker, source, &EVIDENCE_X, PayX::ANY, &ASK) },Err(crate::Stop::Suspend));
     let RequestKind::ChooseCards { cards: offered, rule, .. } = &g.pending().unwrap().kind else { panic!("collect evidence asks its cards") };
     assert_eq!((offered.clone(), rule.goal.as_ref().unwrap().least), (cards, 2));
 }
@@ -101,7 +101,7 @@ fn the_cards_are_chosen_as_collect_evidence_of_the_x_chosen() {
 /// so is any other number, and either is collecting evidence.
 #[test]
 fn collect_evidence_zero_exiles_any_number_and_is_still_collecting_evidence() {
-    let pay_for_none = |g: &mut RulesGame, source| may_pay_x(&mut cx(g), YOU, source, source, &EVIDENCE_X, PayX::ANY, &ASK);
+    let pay_for_none = |g: &mut RulesGame, source| { let mut c = cx(g); let asker = crate::pay::resolution::test_asker(&c, YOU, source); may_pay_x(&mut c, asker, source, &EVIDENCE_X, PayX::ANY, &ASK) };
     for take in [0, 1] {
         let (mut g, source, cards) = position(&[1, 2], vec![action(ActionKind::PayCost), Answer::Cards(Vec::new())]);
         if take == 1 {
@@ -117,7 +117,7 @@ fn collect_evidence_zero_exiles_any_number_and_is_still_collecting_evidence() {
 #[test]
 fn collect_evidence_x_declined_exiles_nothing() {
     let (mut g, source, cards) = position(&[1, 2, 3], vec![action(ActionKind::DeclineCost)]);
-    assert_eq!(may_pay_x(&mut cx(&mut g), YOU, source, source, &EVIDENCE_X, PayX::ANY, &ASK),Ok(None));
+    assert_eq!({ let mut c = cx(&mut g); let asker = crate::pay::resolution::test_asker(&c, YOU, source); may_pay_x(&mut c, asker, source, &EVIDENCE_X, PayX::ANY, &ASK) },Ok(None));
     assert!(cards.iter().all(|&c| g.state.obj(c).became.is_none()));
     assert_eq!(collected(&g), 0);
 }

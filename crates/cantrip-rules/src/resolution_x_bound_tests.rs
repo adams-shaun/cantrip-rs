@@ -15,7 +15,7 @@ const ASK: Question = Question::new("Pay", "pay {cost}?", "", "Pay {cost}", "Don
 
 /// "You may pay {X}, where X is less than or equal to 3. If you do, you gain 10 + X life."
 fn up_to_three(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
-    if let Some(x) = g.may_pay_x(item.controller, item.object, item.object, cost("{X}"), PayX::up_to(3), &ASK)? {
+    if let Some(x) = g.may_pay_x(g.item_asker(item, item.controller), item.object, cost("{X}"), PayX::up_to(3), &ASK)? {
         g.gain_life(item.controller, 10 + x as i32);
     }
     Ok(())
@@ -23,7 +23,7 @@ fn up_to_three(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Su
 
 /// "You may pay {X}, where X is 2. If you do, you gain 10 + X life."
 fn exactly_two(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
-    if g.may_pay(item.controller, item.object, item.object, of_mana(ManaCost::defined_x(2)), &ASK)? {
+    if g.may_pay(g.item_asker(item, item.controller), item.object, of_mana(ManaCost::defined_x(2)), &ASK)? {
         g.gain_life(item.controller, 10 + 2);
     }
     Ok(())
@@ -32,7 +32,7 @@ fn exactly_two(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Su
 /// "You may pay {X}. If you do, you gain 10 + X life. X can't be greater than 0" - Shanna, Purifying Blade's end step after
 /// a turn with no life gained.
 fn up_to_zero(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
-    if let Some(x) = g.may_pay_x(item.controller, item.object, item.object, cost("{X}"), PayX::up_to(0), &ASK)? {
+    if let Some(x) = g.may_pay_x(g.item_asker(item, item.controller), item.object, cost("{X}"), PayX::up_to(0), &ASK)? {
         g.gain_life(item.controller, 10 + x as i32);
     }
     Ok(())

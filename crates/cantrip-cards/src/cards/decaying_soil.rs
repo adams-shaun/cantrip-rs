@@ -55,7 +55,7 @@ fn nontoken_creature_to_your_graveyard(q: &dyn Query, source: ObjectId, event: &
 fn pay_to_return(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Target::Object(creature) = item.subject else { return Ok(()) };
     let you = item.controller;
-    if g.may_pay(you, item.object, creature, cost("{1}"), &RETURN)? {
+    if g.may_pay(g.item_asker(item, you), creature, cost("{1}"), &RETURN)? {
         let cards: Vec<ObjectId> = g.found_all_after_move(creature).into_iter().filter(|&c| g.obj(c).zone == Zone::graveyard(you)).collect();
         g.return_to_hand(&cards);
     }

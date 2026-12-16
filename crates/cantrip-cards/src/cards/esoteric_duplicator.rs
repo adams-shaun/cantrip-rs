@@ -19,7 +19,7 @@ fn you_sacrifice_an_artifact(q: &dyn Query, me: &Asker, event: &Event) -> Option
 /// 603.7): the payment is chosen as the ability resolves, and the delayed ability is about the artifact that was sacrificed.
 fn pay_to_copy_it_at_end_step(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Some(artifact) = item.subject.object() else { return Ok(()) };
-    if g.may_pay(item.controller, item.object, artifact, cost("{2}"), &PAY)? {
+    if g.may_pay(g.item_asker(item, item.controller), artifact, cost("{2}"), &PAY)? {
         delayed::at_next_end_step_about(g, item, 0, &[artifact]);
     }
     Ok(())

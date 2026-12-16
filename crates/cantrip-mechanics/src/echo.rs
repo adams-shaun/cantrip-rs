@@ -79,7 +79,7 @@ pub fn resolve(g: &mut dyn Game, item: &StackItem, cost: Cost, question: &'stati
     if !g.is_on_battlefield(this) || g.obj(this).became.is_some() || g.controller(this) != item.controller {
         return Ok(());
     }
-    if !g.may_pay(item.controller, this, this, cost, question)? {
+    if !g.may_pay(g.item_asker(item, item.controller), this, cost, question)? {
         g.sacrifice(item.controller, &[this]);
     }
     Ok(())

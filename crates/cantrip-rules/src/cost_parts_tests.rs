@@ -769,7 +769,7 @@ static STATE_WATCHER: CardDef = CardDef {
     abilities: &[state_triggered(red_mana_source_exists, gain_three, "When the mana source is red, gain 3 life.")], ..CardDef::BLANK
 };
 fn observe_after_payment(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
-    let _ = g.may_pay(item.controller, item.object, item.object, cost("{1}"), &PAY)?;
+    let _ = g.may_pay(g.item_asker(item, item.controller), item.object, cost("{1}"), &PAY)?;
     let observed = g.state().triggers.iter().any(|trigger| g.chars(trigger.source).name == "Cost Test State Watcher");
     let mana_source = g.permanents_of(item.controller).into_iter().find(|&id| g.chars(id).name == "Cost Test Color Mana").unwrap();
     // End the condition before the state trigger resolves, so it triggers at most once.
@@ -808,7 +808,7 @@ static MANA_FROM_PAID: CardDef = CardDef {
 const PAY: Question = Question::new("Sacrifice", "pay {cost}?", "", "Pay", "Don't");
 
 fn may_pay_with(g: &mut dyn cantrip_api::Game, item: &StackItem, cost: Cost) -> Result<(), Suspend> {
-    if g.may_pay(item.controller, item.object, item.object, cost, &PAY)? {
+    if g.may_pay(g.item_asker(item, item.controller), item.object, cost, &PAY)? {
         g.gain_life(item.controller, 5);
     }
     Ok(())
@@ -879,8 +879,8 @@ static RESOLUTION_ONE_PAYMENT: CardDef = CardDef {
 };
 fn resolution_two_payments(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
     let cost = Cost::sacrifice(1, is_creature);
-    if g.may_pay(item.controller, item.object, item.object, cost, &PAY)?
-        && g.may_pay(item.controller, item.object, item.object, cost, &PAY)? {
+    if g.may_pay(g.item_asker(item, item.controller), item.object, cost, &PAY)?
+        && g.may_pay(g.item_asker(item, item.controller), item.object, cost, &PAY)? {
         g.gain_life(item.controller, 5);
     }
     Ok(())

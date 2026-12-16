@@ -18,7 +18,7 @@ fn effect(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let mut cost = g.mana_cost(entered);
     cost.generic = cost.generic.saturating_sub(2);
     cost.x = 0; // X in the mana cost is zero (CR 107.3g).
-    if chars.no_cost || !g.card(chars.card).has_cost || !g.may_pay(player, item.object, entered, of_mana(cost), &KEEP)? {
+    if chars.no_cost || !g.card(chars.card).has_cost || !g.may_pay(g.item_asker(item, player), entered, of_mana(cost), &KEEP)? {
         g.sacrifice(player, &[entered]);
     }
     Ok(())

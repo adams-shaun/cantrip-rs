@@ -14,7 +14,7 @@ fn return_card_owners_hand_if(g: &mut dyn Game, item: &StackItem) -> Result<(), 
     let returned = g.return_to_hand(&cards);
     g.end_sentence();
     if !returned.is_empty() {
-        let paid = g.may_pay(item.controller, item.object, item.object, cost("{U}{U}{U}"), &PAY_QUESTION)?;
+        let paid = g.may_pay(g.item_asker(item, item.controller), item.object, cost("{U}{U}{U}"), &PAY_QUESTION)?;
         g.end_sentence();
         if paid {
             let this = g.found_aura_after_enchanted_left(item.object, ObjectId(item.data[1]));

@@ -1396,7 +1396,7 @@ pub use cantrip_api::intrinsic::ward;
 fn ward_pay_mana_and_life(g: &mut dyn Game, item: &StackItem, mana: u32, life: u32) -> Result<(), Suspend> {
     let payer = PlayerId(item.data[0] as u8);
     let paid = g.state().player(payer).life >= life as i32
-        && g.may_pay_worded(payer, item.object, ward_targeted_by(item), Cost::mana(generic(mana)).plus_life(life), crate::countered_unless_paid(item.subject))?;
+        && g.may_pay_worded(g.item_asker(item, payer), ward_targeted_by(item), Cost::mana(generic(mana)).plus_life(life), crate::countered_unless_paid(item.subject))?;
     if !paid {
         ward_counter(g, item);
     }
@@ -1465,7 +1465,7 @@ fn ward_collect_evidence_effect<const N: u32>(g: &mut dyn Game, item: &StackItem
     // The payer chooses the cards as they pay (CR 701.59a); one with too few cards to reach N can't choose to (CR 701.59b),
     // is not asked, and the spell or ability is countered.
     let wording = Wording::chosen(&WARD_COLLECT_EVIDENCE.countered, item.subject, ward_collect_evidence_words);
-    if !g.may_pay_worded(payer, item.object, ward_targeted_by(item), crate::collect_evidence::cost(N), wording)? {
+    if !g.may_pay_worded(g.item_asker(item, payer), ward_targeted_by(item), crate::collect_evidence::cost(N), wording)? {
         ward_counter(g, item);
     }
     Ok(())
@@ -1481,7 +1481,7 @@ pub const fn ward_collect_evidence<const N: u32>(text: &'static str) -> AbilityD
 fn ward_waterbend_effect<const N: u8>(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let payer = PlayerId(item.data[0] as u8);
     // The payer pays {N} and may tap their untapped artifacts and creatures, each for one generic mana of it (CR 701.67a-b).
-    if !g.may_pay_worded(payer, item.object, ward_targeted_by(item), Cost::waterbend(u32::from(N), 0), crate::countered_unless_paid(item.subject))? {
+    if !g.may_pay_worded(g.item_asker(item, payer), ward_targeted_by(item), Cost::waterbend(u32::from(N), 0), crate::countered_unless_paid(item.subject))? {
         ward_counter(g, item);
     }
     Ok(())
@@ -1563,7 +1563,7 @@ fn ward_discard_or_pay_effect<const N: u8>(g: &mut dyn Game, item: &StackItem) -
     let payer = PlayerId(item.data[0] as u8);
     // The cost is either one: the payer is asked about the mana first, and about the discard if they decline or can't pay.
     let wording = Wording::chosen(&WARD_PAY_OR_DISCARD.countered, item.subject, ward_pay_or_discard_words);
-    if g.may_pay_worded(payer, item.object, by, Cost { mana: generic(N as u32), ..Cost::NONE }, wording)? || ward_discard_paid(g, item, by, false)? {
+    if g.may_pay_worded(g.item_asker(item, payer), by, Cost { mana: generic(N as u32), ..Cost::NONE }, wording)? || ward_discard_paid(g, item, by, false)? {
         return Ok(());
     }
     ward_counter(g, item);

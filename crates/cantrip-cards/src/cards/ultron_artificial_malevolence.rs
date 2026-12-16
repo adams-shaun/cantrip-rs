@@ -17,7 +17,7 @@ const PAY: Question = Question::new(
 /// token is not a creature. It is judged as the token is, once it has entered.
 fn copy(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Target::Object(artifact) = item.subject else { return Ok(()) };
-    if !g.may_pay(item.controller, item.object, artifact, cost("{2}"), &PAY)? {
+    if !g.may_pay(g.item_asker(item, item.controller), artifact, cost("{2}"), &PAY)? {
         return Ok(());
     }
     let values = g.copiable_values(artifact);

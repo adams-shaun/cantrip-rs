@@ -16,7 +16,7 @@ fn nonland_nontoken(q: &dyn Query, _: &Asker, id: ObjectId) -> bool {
 /// asked, and so doesn't), and Rakdos's controller draws two cards when they don't. A target that is no longer legal stops the ability (CR 608.2b), so nobody draws.
 fn sacrifice_or_draw(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Target::Player(them) = item.target(0) else { return Ok(()) };
-    let sacrificed = g.may_pay(them, item.object, item.object, sacrifice(2, nonland_nontoken), &SACRIFICE)?;
+    let sacrificed = g.may_pay(g.item_asker(item, them), item.object, sacrifice(2, nonland_nontoken), &SACRIFICE)?;
     if !sacrificed {
         g.draw(item.controller, 2);
     }

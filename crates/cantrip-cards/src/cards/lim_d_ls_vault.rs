@@ -15,7 +15,7 @@ fn consult(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     if looked.is_empty() {
         return Ok(());
     }
-    while g.may_pay(player, item.object, item.object, life(1), &ASK)? {
+    while g.may_pay(g.item_asker(item, player), item.object, life(1), &ASK)? {
         let bottom = ask_library_order(g, player, item.object, &looked, DestinationKind::LibraryBottom)?;
         g.arrange_library(player, &[], &bottom);
         looked = top_of_library(g, player, 5);

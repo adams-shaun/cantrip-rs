@@ -24,7 +24,7 @@ fn skeleton_pirate(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 /// resolves, even if the enchantment has left, by a player with the life to pay (CR 119.4); it is returned only if it is
 /// still on the battlefield.
 fn pay_to_return(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if g.may_pay(item.controller, item.object, item.object, life(1), &ASK)? {
+    if g.may_pay(g.item_asker(item, item.controller), item.object, life(1), &ASK)? {
         g.return_to_hand(&[item.object]);
     }
     Ok(())

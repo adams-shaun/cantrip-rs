@@ -31,7 +31,7 @@ const PAY: Question = Question::new("PayToAvoid", "pay {cost}?", "", "Pay {cost}
 /// Each opponent loses 5 life unless they pay `cost`.
 fn unless_each_opponent_pays(g: &mut dyn Rules, item: &StackItem, cost: Cost) -> Result<(), Suspend> {
     for opponent in g.state().opponents(item.controller).collect::<Vec<_>>() {
-        if !g.may_pay(opponent, item.object, item.object, cost, &PAY)? {
+        if !g.may_pay(g.item_asker(item, opponent), item.object, cost, &PAY)? {
             g.lose_life(opponent, 5);
         }
     }

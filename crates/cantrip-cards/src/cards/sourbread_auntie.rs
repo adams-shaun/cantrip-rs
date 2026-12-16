@@ -9,7 +9,7 @@ const BLIGHT: Question = Question::new("Blight", "blight 2 to create two 1/1 bla
 /// (CR 701.68a, 118.12): the cost is paid as the trigger resolves, and the tokens come only if it was.
 fn goblins(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let you = item.controller;
-    if g.may_pay(you, item.object, item.object, blight::cost(2), &BLIGHT)? {
+    if g.may_pay(g.item_asker(item, you), item.object, blight::cost(2), &BLIGHT)? {
         tokens::create(g, you, &BLACK_RED_GOBLIN, 2)?;
     }
     Ok(())

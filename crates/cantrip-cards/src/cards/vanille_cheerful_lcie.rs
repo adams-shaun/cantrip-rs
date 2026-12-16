@@ -30,7 +30,7 @@ const MELD: Question = Question::new("Meld", "pay {cost} to exile {subject} and 
 /// 608.2c): paying is what "if you do" asks, so with Fang gone by then (sacrificed for mana) Vanille is still exiled
 /// (CR 609.3), and only the meld fails (`meld::exile_then_meld`).
 fn may_meld(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if !g.may_pay(item.controller, item.object, item.object, cost("{3}{B}{G}"), &MELD)? {
+    if !g.may_pay(g.item_asker(item, item.controller), item.object, cost("{3}{B}{G}"), &MELD)? {
         return Ok(());
     }
     meld::exile_then_meld(g, item, FANG)

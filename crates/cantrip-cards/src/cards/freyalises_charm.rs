@@ -27,8 +27,7 @@ fn when_opponent_casts_black_spell(
 fn pay_g_g_if_do(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let paid_0 = g
         .may_pay(
-            item.controller,
-            item.object,
+            g.item_asker(item, item.controller),
             item.object,
             cost("{G}{G}"),
             &PAY_QUESTION,

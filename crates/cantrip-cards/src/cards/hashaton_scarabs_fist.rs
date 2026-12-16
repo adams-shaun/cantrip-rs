@@ -22,7 +22,7 @@ fn you_discard_a_creature_card(q: &dyn Query, me: &Asker, event: &Event) -> Opti
 /// instead of its colors, the rest of it kept (`copy::copy_except_its_a`), and enters tapped.
 fn pay_for_a_zombie_copy(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Target::Object(card) = item.subject else { return Ok(()) };
-    if !g.may_pay(item.controller, item.object, card, cost("{2}{U}"), &PAY)? {
+    if !g.may_pay(g.item_asker(item, item.controller), card, cost("{2}{U}"), &PAY)? {
         return Ok(());
     }
     let values = copy::copy_except_its_a(g, item.object, card, Subtype::Zombie, ColorSet::of(Color::Black), 4, 4);

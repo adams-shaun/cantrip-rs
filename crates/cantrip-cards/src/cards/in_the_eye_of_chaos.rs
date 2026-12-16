@@ -27,7 +27,7 @@ fn counter_unless_player_pays_x(
     // {X} at X its mana value (CR 107.3c): a cost that contains {X}.
     let x = g.mana_value(spell);
     let caster = PlayerId(item.data[0] as u8);
-    if !g.may_pay_worded(caster, item.object, spell, of_mana(ManaCost::defined_x(x)), countered_unless_paid(item.subject))? {
+    if !g.may_pay_worded(g.item_asker(item, caster), spell, of_mana(ManaCost::defined_x(x)), countered_unless_paid(item.subject))? {
         g.counter(spell);
     }
     Ok(())

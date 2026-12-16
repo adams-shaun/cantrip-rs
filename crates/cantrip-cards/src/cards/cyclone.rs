@@ -9,7 +9,7 @@ fn put_wind_counter_enchantment_sacrifice(g: &mut dyn Game, item: &StackItem) ->
     let winds = g.state().obj(item.object).counters(CounterKind::Wind) as u32;
     let mut payment = mana("{G}");
     payment.symbols[Color::Green.mana() as usize] *= winds;
-    if g.may_pay(item.controller, item.object, item.object, Cost::mana(payment), &PAY_QUESTION)? {
+    if g.may_pay(g.item_asker(item, item.controller), item.object, Cost::mana(payment), &PAY_QUESTION)? {
         g.end_sentence();
         effects::damage_each_creature_and_player_n(g, item, winds);
     } else {

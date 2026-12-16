@@ -7,7 +7,7 @@ use cantrip_oracle as oracle;
 /// the paid-for effect depends on it.
 fn pay_so_target_cant_block(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     static QUESTION: Question = Question::new("PayForBlockRestriction", "pay {cost} so target creature can't block this turn?", "", "Pay {cost}", "Don't pay");
-    let paid = g.may_pay(item.controller, item.object, item.object, cost("{R}"), &QUESTION)?;
+    let paid = g.may_pay(g.item_asker(item, item.controller), item.object, cost("{R}"), &QUESTION)?;
     g.end_sentence();
     if paid {
         effects::first_target_cant_block_this_turn(g, item)?;

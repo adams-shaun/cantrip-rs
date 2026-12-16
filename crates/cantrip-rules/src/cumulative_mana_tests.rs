@@ -80,7 +80,7 @@ fn mana_ability_is_offered_for_keyword_and_other_cost_cannot_spend_it() {
 
     let (mut g, source, producer) = board();
     g.state.add_mana(YOU, Mana::U, 1, producer, Some(ManaRestriction::CumulativeUpkeep), ManaLasts::Step, false);
-    assert!(crate::pay::resolution::may_pay(&mut cx(&mut g), YOU, source, source, &Cost::mana(mana("{U}")), &ASK).is_err());
+    assert!({ let mut c = cx(&mut g); let asker = crate::pay::resolution::test_asker(&c, YOU, source); crate::pay::resolution::may_pay(&mut c, asker, source, &Cost::mana(mana("{U}")), &ASK) }.is_err());
     let RequestKind::UnlessPays { options, .. } = &g.pending().unwrap().kind else { panic!("payment") };
     assert!(!options.iter().any(|o| o.kind == ActionKind::PayCost));
     assert!(options.iter().find(|o| o.source == Some(producer)).unwrap().pays_nothing);
@@ -107,7 +107,7 @@ fn age_cost_combines_ordinary_and_restricted_mana() {
 fn ordinary_mana_remains_payable_for_a_non_upkeep_cost() {
     let (mut g, source, producer) = board();
     g.state.add_mana(YOU, Mana::U, 1, producer, None, ManaLasts::Step, false);
-    assert!(crate::pay::resolution::may_pay(&mut cx(&mut g), YOU, source, source, &Cost::mana(mana("{U}")), &ASK).is_err());
+    assert!({ let mut c = cx(&mut g); let asker = crate::pay::resolution::test_asker(&c, YOU, source); crate::pay::resolution::may_pay(&mut c, asker, source, &Cost::mana(mana("{U}")), &ASK) }.is_err());
     let RequestKind::UnlessPays { options, .. } = &g.pending().unwrap().kind else { panic!("payment") };
     assert!(options.iter().any(|o| o.kind == ActionKind::PayCost));
 }
@@ -164,14 +164,14 @@ fn snow_quality_and_restriction_both_apply_to_the_upkeep_payment() {
     for snow in [false, true] {
         let (mut g, source, producer) = board();
         g.state.add_mana(YOU, Mana::U, 1, producer, Some(ManaRestriction::CumulativeUpkeep), ManaLasts::Step, snow);
-        assert!(crate::pay::resolution::may_pay_cumulative_upkeep(&mut cx(&mut g), YOU, source, source, &Cost::mana(mana("{S}")), &ASK).is_err());
+        assert!({ let mut c = cx(&mut g); let asker = crate::pay::resolution::test_asker(&c, YOU, source); crate::pay::resolution::may_pay_cumulative_upkeep(&mut c, asker, source, &Cost::mana(mana("{S}")), &ASK) }.is_err());
         let RequestKind::UnlessPays { options, .. } = &g.pending().unwrap().kind else { panic!("payment") };
         assert_eq!(options.iter().any(|o| o.kind == ActionKind::PayCost), snow);
         if snow {
             let pay = options.iter().find(|o| o.kind == ActionKind::PayCost).unwrap();
             let answer = Answer::Act(Action::of(pay));
             g.state.update_frame(0, |f| { f.answers.push((Some(YOU), answer)); f.pending = None; });
-            assert_eq!(crate::pay::resolution::may_pay_cumulative_upkeep(&mut cx(&mut g), YOU, source, source, &Cost::mana(mana("{S}")), &ASK), Ok(true));
+            assert_eq!({ let mut c = cx(&mut g); let asker = crate::pay::resolution::test_asker(&c, YOU, source); crate::pay::resolution::may_pay_cumulative_upkeep(&mut c, asker, source, &Cost::mana(mana("{S}")), &ASK) }, Ok(true));
             assert!(g.state.restricted_of(YOU).all(|(_, p)| p.is_empty()));
         }
     }
@@ -224,7 +224,7 @@ fn hybrid_and_phyrexian_advice_use_the_keyword_payment_purpose() {
     let (mut g, source, producer) = board();
     g.state.update_obj(producer, |o| o.tapped = true);
     g.state.add_mana(YOU, Mana::C, 2, producer, Some(ManaRestriction::CumulativeUpkeep), ManaLasts::Step, false);
-    assert!(crate::pay::resolution::may_pay_cumulative_upkeep(&mut cx(&mut g), YOU, source, source, &Cost::mana(mana("{2/U}")), &ASK).is_err());
+    assert!({ let mut c = cx(&mut g); let asker = crate::pay::resolution::test_asker(&c, YOU, source); crate::pay::resolution::may_pay_cumulative_upkeep(&mut c, asker, source, &Cost::mana(mana("{2/U}")), &ASK) }.is_err());
     let RequestKind::ChooseModes { affordable, .. } = &g.pending().unwrap().kind else { panic!("hybrid announcement") };
     assert_eq!(affordable, &[0], "two upkeep-only mana can pay the generic half");
 
@@ -232,11 +232,11 @@ fn hybrid_and_phyrexian_advice_use_the_keyword_payment_purpose() {
     g.state.update_obj(producer, |o| o.tapped = true);
     g.state.add_mana(YOU, Mana::U, 1, producer, Some(ManaRestriction::CumulativeUpkeep), ManaLasts::Step, false);
     let cost = Cost::mana(mana("{U/P}"));
-    assert!(crate::pay::resolution::may_pay_cumulative_upkeep(&mut cx(&mut g), YOU, source, source, &cost, &ASK).is_err());
+    assert!({ let mut c = cx(&mut g); let asker = crate::pay::resolution::test_asker(&c, YOU, source); crate::pay::resolution::may_pay_cumulative_upkeep(&mut c, asker, source, &cost, &ASK) }.is_err());
     let RequestKind::UnlessPays { options, .. } = &g.pending().unwrap().kind else { panic!("payment") };
     let pay = Answer::Act(Action::of(options.iter().find(|o| o.kind == ActionKind::PayCost).unwrap()));
     g.state.update_frame(0, |f| { f.answers.push((Some(YOU), pay)); f.pending = None; });
-    assert!(crate::pay::resolution::may_pay_cumulative_upkeep(&mut cx(&mut g), YOU, source, source, &cost, &ASK).is_err());
+    assert!({ let mut c = cx(&mut g); let asker = crate::pay::resolution::test_asker(&c, YOU, source); crate::pay::resolution::may_pay_cumulative_upkeep(&mut c, asker, source, &cost, &ASK) }.is_err());
     let RequestKind::ChooseModes { affordable, .. } = &g.pending().unwrap().kind else { panic!("phyrexian announcement") };
     assert!(affordable.is_empty(), "restricted blue pays without life");
 }

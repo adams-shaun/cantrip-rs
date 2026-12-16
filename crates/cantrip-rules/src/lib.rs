@@ -4748,36 +4748,36 @@ impl cantrip_api::Game for Cx<'_> {
         resolve::target_legal(self.g.cards, &self.g.state, &self.g.log, item, slot)
     }
 
-    fn may_pay(&mut self, payer: PlayerId, source: ObjectId, subject: ObjectId, cost: Cost, question: &'static Question) -> Result<bool, Suspend> {
-        pay::resolution::may_pay(self, payer, source, subject, &cost, question).map_err(|_| Suspend)
+    fn may_pay(&mut self, asker: Asker, subject: ObjectId, cost: Cost, question: &'static Question) -> Result<bool, Suspend> {
+        pay::resolution::may_pay(self, asker, subject, &cost, question).map_err(|_| Suspend)
     }
 
-    fn may_pay_worded(&mut self, payer: PlayerId, source: ObjectId, subject: ObjectId, cost: Cost, wording: cantrip_api::Wording) -> Result<bool, Suspend> {
-        pay::resolution::may_pay(self, payer, source, subject, &cost, wording).map_err(|_| Suspend)
+    fn may_pay_worded(&mut self, asker: Asker, subject: ObjectId, cost: Cost, wording: cantrip_api::Wording) -> Result<bool, Suspend> {
+        pay::resolution::may_pay(self, asker, subject, &cost, wording).map_err(|_| Suspend)
     }
 
-    fn may_pay_x_worded(&mut self, payer: PlayerId, source: ObjectId, subject: ObjectId, cost: Cost, x: PayX, wording: cantrip_api::Wording) -> Result<Option<u32>, Suspend> {
-        pay::resolution::may_pay_x(self, payer, source, subject, &cost, x, wording).map_err(|_| Suspend)
+    fn may_pay_x_worded(&mut self, asker: Asker, subject: ObjectId, cost: Cost, x: PayX, wording: cantrip_api::Wording) -> Result<Option<u32>, Suspend> {
+        pay::resolution::may_pay_x(self, asker, subject, &cost, x, wording).map_err(|_| Suspend)
     }
 
-    fn may_pay_exiling(&mut self, payer: PlayerId, source: ObjectId, with: &[ObjectId], cost: Cost, question: &'static Question) -> Result<bool, Suspend> {
-        pay::resolution::may_pay_exiling(self, payer, source, with, &cost, question).map_err(|_| Suspend)
+    fn may_pay_exiling(&mut self, asker: Asker, with: &[ObjectId], cost: Cost, question: &'static Question) -> Result<bool, Suspend> {
+        pay::resolution::may_pay_exiling(self, asker, with, &cost, question).map_err(|_| Suspend)
     }
 
-    fn may_pay_cumulative_upkeep(&mut self, payer: PlayerId, source: ObjectId, subject: ObjectId, cost: Cost, question: &'static Question) -> Result<bool, Suspend> {
-        pay::resolution::may_pay_cumulative_upkeep(self, payer, source, subject, &cost, question).map_err(|_| Suspend)
+    fn may_pay_cumulative_upkeep(&mut self, asker: Asker, subject: ObjectId, cost: Cost, question: &'static Question) -> Result<bool, Suspend> {
+        pay::resolution::may_pay_cumulative_upkeep(self, asker, subject, &cost, question).map_err(|_| Suspend)
     }
 
-    fn may_pay_x(&mut self, payer: PlayerId, source: ObjectId, subject: ObjectId, cost: Cost, x: PayX, question: &'static Question) -> Result<Option<u32>, Suspend> {
-        pay::resolution::may_pay_x(self, payer, source, subject, &cost, x, question).map_err(|_| Suspend)
+    fn may_pay_x(&mut self, asker: Asker, subject: ObjectId, cost: Cost, x: PayX, question: &'static Question) -> Result<Option<u32>, Suspend> {
+        pay::resolution::may_pay_x(self, asker, subject, &cost, x, question).map_err(|_| Suspend)
     }
 
-    fn may_pay_counted(&mut self, payer: PlayerId, source: ObjectId, subject: ObjectId, cost: Cost, question: &'static Question) -> Result<Option<u32>, Suspend> {
-        pay::resolution::may_pay_counted(self, payer, source, subject, &cost, question).map_err(|_| Suspend)
+    fn may_pay_counted(&mut self, asker: Asker, subject: ObjectId, cost: Cost, question: &'static Question) -> Result<Option<u32>, Suspend> {
+        pay::resolution::may_pay_counted(self, asker, subject, &cost, question).map_err(|_| Suspend)
     }
 
-    fn may_pay_times(&mut self, payer: PlayerId, source: ObjectId, subject: ObjectId, mana: ManaCost, most: u32, question: &'static Question) -> Result<u32, Suspend> {
-        pay::resolution::may_pay_times(self, payer, source, subject, mana, most, question).map_err(|_| Suspend)
+    fn may_pay_times(&mut self, asker: Asker, subject: ObjectId, mana: ManaCost, most: u32, question: &'static Question) -> Result<u32, Suspend> {
+        pay::resolution::may_pay_times(self, asker, subject, mana, most, question).map_err(|_| Suspend)
     }
 
     fn could_cast_during_resolution(&mut self, card: ObjectId) -> bool {

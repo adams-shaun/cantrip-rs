@@ -80,7 +80,7 @@ fn cx(g: &mut Game) -> Cx<'_> {
     Cx { g, frame: 0, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None }
 }
 fn payment(g: &mut Game, source: ObjectId, subject: ObjectId) -> Request {
-    assert!(cantrip_api::Game::may_pay(&mut cx(g), PAYER, source, subject, put_counters(CounterKind::MinusOne, 1), &ASK).is_err());
+    assert!({ let mut c = cx(g); let asker = crate::pay::resolution::test_asker(&c, PAYER, source); cantrip_api::Game::may_pay(&mut c, asker, subject, put_counters(CounterKind::MinusOne, 1), &ASK) }.is_err());
     g.state.agenda[0].pending.clone().unwrap()
 }
 fn pay(g: &mut Game, ask: &Request, source: ObjectId, subject: ObjectId) {
@@ -88,7 +88,7 @@ fn pay(g: &mut Game, ask: &Request, source: ObjectId, subject: ObjectId) {
     let answer = Answer::Act(Action::of(options.iter().find(|o| o.kind == ActionKind::PayCost).unwrap()));
     crate::check_answer(g, ask, &answer).unwrap();
     g.state.update_frame(0, |f| { f.answers.push((Some(PAYER), answer)); f.pending = None; });
-    assert_eq!(cantrip_api::Game::may_pay(&mut cx(g), PAYER, source, subject, put_counters(CounterKind::MinusOne, 1), &ASK), Ok(true));
+    assert_eq!({ let mut c = cx(g); let asker = crate::pay::resolution::test_asker(&c, PAYER, source); cantrip_api::Game::may_pay(&mut c, asker, subject, put_counters(CounterKind::MinusOne, 1), &ASK) }, Ok(true));
 }
 
 #[test]

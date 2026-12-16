@@ -8,7 +8,7 @@ fn whistle(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Some(creature) = targets::object(g, item, 0) else { return Ok(()) };
     let payer = g.controller(creature);
     let x = g.mana_value(creature);
-    let paid = g.may_pay(payer, item.object, item.object, of_mana(ManaCost::defined_x(x)), &PAY_QUESTION)?;
+    let paid = g.may_pay(g.item_asker(item, payer), item.object, of_mana(ManaCost::defined_x(x)), &PAY_QUESTION)?;
     g.end_sentence();
     if !paid {
         combat::must_attack_and_destroy_if_it_doesnt(g, item, creature);

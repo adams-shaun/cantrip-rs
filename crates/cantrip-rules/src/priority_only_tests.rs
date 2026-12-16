@@ -167,9 +167,9 @@ fn unless_and_variable_payments_do_not_create_priority() {
         let mut cx = cx(&mut game);
         cx.frame = 0;
         let outcome = if cost.mana.x == 0 {
-            may_pay(&mut cx, YOU, source, source, &cost, &ASK).map(|_| ())
+            { let asker = crate::pay::resolution::test_asker(&cx, YOU, source); may_pay(&mut cx, asker, source, &cost, &ASK) }.map(|_| ())
         } else {
-            may_pay_x(&mut cx, YOU, source, source, &cost, PayX::ANY, &ASK).map(|_| ())
+            { let asker = crate::pay::resolution::test_asker(&cx, YOU, source); may_pay_x(&mut cx, asker, source, &cost, PayX::ANY, &ASK) }.map(|_| ())
         };
         assert!(outcome.is_err());
         let ask = cx.s().agenda[0].pending.as_ref().unwrap();

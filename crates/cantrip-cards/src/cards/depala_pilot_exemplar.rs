@@ -27,7 +27,7 @@ fn your_vehicles_that_are_creatures(q: &dyn LayerQuery, source: ObjectId, affect
 /// card's text; they all go to the hand together, revealed, and the rest go to the bottom.
 fn reveal(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let you = item.controller;
-    let Some(x) = g.may_pay_x(you, item.object, item.object, cost("{X}"), PayX::ANY, &PAY_X)? else { return Ok(()) };
+    let Some(x) = g.may_pay_x(g.item_asker(item, you), item.object, cost("{X}"), PayX::ANY, &PAY_X)? else { return Ok(()) };
     let revealed = top_of_library(g, you, x as usize);
     if revealed.is_empty() {
         return Ok(());

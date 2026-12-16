@@ -8,14 +8,14 @@ use cantrip_script::{GameScript, ScriptFailure, run_on};
 const ASK: Question = Question::new("Pay", "Pay {cost}?", "", "Pay", "Decline");
 fn fixed(g: &mut dyn Rules, item: &StackItem) -> Result<(), Suspend> {
     g.add_mana(item.controller, Mana::C, 3);
-    if g.may_pay(item.controller, item.object, item.object, of_mana(mana("{1}")), &ASK)? {
+    if g.may_pay(g.item_asker(item, item.controller), item.object, of_mana(mana("{1}")), &ASK)? {
         g.gain_life(item.controller, 1);
     }
     Ok(())
 }
 fn variable(g: &mut dyn Rules, item: &StackItem) -> Result<(), Suspend> {
     g.add_mana(item.controller, Mana::C, 3);
-    if let Some(x) = g.may_pay_x(item.controller, item.object, item.object, of_mana(mana("{X}")), PayX::ANY, &ASK)? {
+    if let Some(x) = g.may_pay_x(g.item_asker(item, item.controller), item.object, of_mana(mana("{X}")), PayX::ANY, &ASK)? {
         g.gain_life(item.controller, i32::try_from(x).expect("test payment fits life"));
     }
     Ok(())
@@ -23,7 +23,7 @@ fn variable(g: &mut dyn Rules, item: &StackItem) -> Result<(), Suspend> {
 /// "You may pay {X}, where X is less than or equal to 2" (CR 107.3f): the core's own bound, with three mana to pay more.
 fn at_most_two(g: &mut dyn Rules, item: &StackItem) -> Result<(), Suspend> {
     g.add_mana(item.controller, Mana::C, 3);
-    if let Some(x) = g.may_pay_x(item.controller, item.object, item.object, of_mana(mana("{X}")), PayX::up_to(2), &ASK)? {
+    if let Some(x) = g.may_pay_x(g.item_asker(item, item.controller), item.object, of_mana(mana("{X}")), PayX::up_to(2), &ASK)? {
         g.gain_life(item.controller, i32::try_from(x).expect("test payment fits life"));
     }
     Ok(())
@@ -31,14 +31,14 @@ fn at_most_two(g: &mut dyn Rules, item: &StackItem) -> Result<(), Suspend> {
 /// "You may pay {X}, where X is 2" (CR 107.3c): nothing to choose; paying gains 2 more than X, declining nothing.
 fn exactly_two(g: &mut dyn Rules, item: &StackItem) -> Result<(), Suspend> {
     g.add_mana(item.controller, Mana::C, 3);
-    if g.may_pay(item.controller, item.object, item.object, of_mana(ManaCost::defined_x(2)), &ASK)? {
+    if g.may_pay(g.item_asker(item, item.controller), item.object, of_mana(ManaCost::defined_x(2)), &ASK)? {
         g.gain_life(item.controller, 2 + 2);
     }
     Ok(())
 }
 fn times(g: &mut dyn Rules, item: &StackItem) -> Result<(), Suspend> {
     g.add_mana(item.controller, Mana::C, 3);
-    let n = g.may_pay_times(item.controller, item.object, item.object, mana("{1}"), 3, &ASK)?;
+    let n = g.may_pay_times(g.item_asker(item, item.controller), item.object, mana("{1}"), 3, &ASK)?;
     g.gain_life(item.controller, i32::try_from(n).expect("test payment fits life"));
     Ok(())
 }

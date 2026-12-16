@@ -12,10 +12,10 @@ fn snow_land_limit(q: &dyn Query, asker: &Asker, _: &[Target]) -> u32 {
 fn cast_spell_only_during_combat(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     for creature in targets::legal_objects(g, item) {
         let payer = g.controller(creature);
-        if g.may_pay(payer, item.object, creature, cost("{1}"), &PAY_ONE)? {
+        if g.may_pay(g.item_asker(item, payer), creature, cost("{1}"), &PAY_ONE)? {
             let shield = EffectKind::Prevention { card: item.ability.card, index: 0, to: Target::None, shield: Shield::All };
             g.add_effect(item.object, creature, shield, Duration::EndOfCombat);
-        } else if !g.may_pay(payer, item.object, creature, cost("{2}"), &PAY_TWO)? {
+        } else if !g.may_pay(g.item_asker(item, payer), creature, cost("{2}"), &PAY_TWO)? {
             delayed::at_end_of_combat(g, item, 0, Target::Object(creature));
         }
         g.end_sentence();

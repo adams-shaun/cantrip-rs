@@ -27,7 +27,7 @@ fn discard_or_pay(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
             let chosen = choose::select(g, you, item.object, Purpose::Discard, hand, select::CARD.taking(select::exactly(1)))?;
             !g.discard_together(&chosen).is_empty()
         }
-        PAY => g.may_pay(you, item.object, item.object, cost("{2}"), &PAY_QUESTION)?,
+        PAY => g.may_pay(g.item_asker(item, you), item.object, cost("{2}"), &PAY_QUESTION)?,
         _ => false,
     };
     if done {

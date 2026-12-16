@@ -281,7 +281,7 @@ fn snow_cost_composition_and_partial_resolution_advice_are_not_generic() {
     for snow in [false, true] {
         let (mut g, source) = position(snow);
         cx(&mut g, source).add_mana(YOU, Mana::U, 1);
-        assert!(crate::pay::resolution::may_pay(&mut cx(&mut g, source), YOU, source, source, &Cost::mana(mana("{S}{S}")), &QUESTION).is_err());
+        assert!({ let mut c = cx(&mut g, source); let asker = crate::pay::resolution::test_asker(&c, YOU, source); crate::pay::resolution::may_pay(&mut c, asker, source, &Cost::mana(mana("{S}{S}")), &QUESTION) }.is_err());
         let RequestKind::UnlessPays { remaining, options, .. } = &g.pending().unwrap().kind else { panic!("unless") };
         assert_eq!(remaining.snow, if snow { 1 } else { 2 });
         assert!(!options.iter().any(|o| o.kind == ActionKind::PayCost));
@@ -314,7 +314,7 @@ fn phyrexian_life_payment_cannot_replace_the_snow_requirement() {
     for snow in [false, true] {
         let (mut g, source) = position(snow);
         cx(&mut g, source).add_mana(YOU, Mana::G, 1);
-        assert!(crate::pay::resolution::may_pay(&mut cx(&mut g, source), YOU, source, source, &Cost::mana(mana("{S}{U/P}")), &QUESTION).is_err());
+        assert!({ let mut c = cx(&mut g, source); let asker = crate::pay::resolution::test_asker(&c, YOU, source); crate::pay::resolution::may_pay(&mut c, asker, source, &Cost::mana(mana("{S}{U/P}")), &QUESTION) }.is_err());
         let RequestKind::UnlessPays { options, remaining, .. } = &g.pending().unwrap().kind else { panic!("unless") };
         assert_eq!(options.iter().any(|o| o.kind == ActionKind::PayCost), snow);
         assert_eq!(remaining.snow, if snow { 0 } else { 1 });

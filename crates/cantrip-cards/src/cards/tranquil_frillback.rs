@@ -17,7 +17,7 @@ const PAY: Question = Question::new(
 /// triggers once for any number of times above none, counting them (CR 603.12, 603.12a).
 fn enters(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let you = item.controller;
-    let paid = g.may_pay_times(you, item.object, item.object, mana("{G}"), 3, &PAY)?;
+    let paid = g.may_pay_times(g.item_asker(item, you), item.object, mana("{G}"), 3, &PAY)?;
     if paid > 0 {
         let this = g.card_id(&CARD);
         g.reflexive_trigger_counted(item.object, you, AbilityRef::delayed(this, 0), Target::None, paid);

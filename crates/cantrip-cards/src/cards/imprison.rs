@@ -19,7 +19,7 @@ fn when_player_activates_ability_enchanted_creature(
 
 /// "Whenever a player activates an ability of enchanted creature with {T} in its activation cost that isn't a mana ability, you may pay {1}. If you do, counter that ability. If you don't, destroy this Aura." (CR 608.2, 701.8a, 701.6a).
 fn pay_1_if_do_counter(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    let paid = g.may_pay(item.controller, item.object, item.object, cost("{1}"), &PAY_QUESTION)?;
+    let paid = g.may_pay(g.item_asker(item, item.controller), item.object, cost("{1}"), &PAY_QUESTION)?;
     g.end_sentence();
     if paid {
         let items: Vec<_> = g.state().stack.iter().enumerate()
@@ -36,7 +36,7 @@ fn pay_1_if_do_counter(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend
 
 /// "Whenever enchanted creature attacks or blocks, you may pay {1}. If you do, tap the creature, remove it from combat, and creatures it was blocking that had become blocked by only that creature this combat become unblocked. If you don't, destroy this Aura." (CR 608.2, 701.8a, 701.26a).
 fn pay_1_if_do_tap(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    let paid = g.may_pay(item.controller, item.object, item.object, cost("{1}"), &PAY_QUESTION)?;
+    let paid = g.may_pay(g.item_asker(item, item.controller), item.object, cost("{1}"), &PAY_QUESTION)?;
     g.end_sentence();
     if paid {
         let Some(creature) = item.subject.object() else { return Ok(()) };

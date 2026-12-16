@@ -13,7 +13,7 @@ fn effect(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     damage_target(g, item, 0, 3);
     let target = item.target(0);
     let Some(copier) = target.player().or_else(|| target.object().map(|id| g.controller(id))) else { return Ok(()) };
-    if g.may_pay(copier, item.object, item.object, cost("{R}{R}"), &PAY)? && effects::ask_may(g, copier, item.object, Purpose::Ask(&COPY))? {
+    if g.may_pay(g.item_asker(item, copier), item.object, cost("{R}{R}"), &PAY)? && effects::ask_may(g, copier, item.object, Purpose::Ask(&COPY))? {
         g.copy_spell(item.object, copier, true)?;
     }
     Ok(())
