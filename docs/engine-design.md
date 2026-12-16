@@ -72,7 +72,7 @@ What a player does with priority, and paying for it, is cut by subsystem in `can
 | `permissions.rs`, `targets.rs` | what lets a card be played and what forbids it; the candidates for targets, and choosing them |
 | `advice.rs` | what a prompt says of an action before it is taken: its cost, its words, the most its X could be |
 | `cast/` | casting: `mod.rs` (the procedure), `as_cast.rs` (a card read as the spell it would be), `ways.rs`, `announce.rs`, `cost.rs`, `payable.rs` (whether some announcement could be paid for) |
-| `pay/` | paying: `offer.rs` (whether a cost could be), `parts.rs`, `executor.rs` (the parts in the payer's order), `window.rs` (mana abilities), `mana.rs`, `resolution.rs` ("may pay", "unless pays") |
+| `pay/` | paying: `offer.rs` (whether a cost could be), `bans.rs` (what the rules forbid a part to take, and what life may be paid), `executor.rs` (the parts in the payer's order), `window.rs` (mana abilities), `mana.rs`, `resolution.rs` ("may pay", "unless pays") |
 | `mana/` | the mana there could be: `yields.rs` (what an ability makes), `available.rs`, `search.rs` (whether it pays a cost), `unsure.rs` (whether the mana abilities activated while paying could change what a cost hangs on) |
 
 ### Layers: core, shared mechanics, cards
@@ -2629,7 +2629,7 @@ The mana step offers what each part may take that would pay something (`pay_cand
 an object once for each part that may take it, by the part's `PAY_*` index (`ForMana::offered`), but for a waterbend cost
 where improvise pays the same {1} of any of the generic mana; it taps each as it is chosen, sets delve's cards apart to be
 exiled together, and records each object's receipt as its part's place among them (`CostOrigin::ManaTotal`,
-`CostPart::Part`). The advice reads the same parts (`covers_total`, with the grantors found once per decision in
+`CostPart`). The advice reads the same parts (`covers_total`, with the grantors found once per decision in
 `Available::grantors`). It judges an artifact or creature that could make mana as either tapped for the cost or
 spent for its mana, never both (CR 601.2g-h): `TapFor` names what may be tapped (`TapFor::of` the parts: convoke's creatures,
 improvise's artifacts, and both for a waterbend cost, CR 701.67a, capped at the waterbend cost's own generic mana; a spell with

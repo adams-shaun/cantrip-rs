@@ -663,7 +663,17 @@ text defines are byte-identical before and after.
 
 **7. The end:** what is left of `Cost`'s fields, `components`, `CostPart`'s variants (a receipt names
 the part's place) and `parts.rs` are deleted; `Asker::instance` too. `engine-design.md` is brought up to date and this
-file folded into it.
+file folded into it. **Built (2026-12-15) but the askers and the fold:** `Cost` is `mana` and `parts`. A waterbend cost is
+`pay::for_mana::WATERBEND` with its own generic mana as its number, one with X for each {X} (`Cost::waterbend`,
+`Cost::bends`, `Cost::total_mana`), paid with the mana as before. "Choose [an object]" is `pay::chosen::CHOOSE`
+(`Cost::choose`; `Does::chooses_only`: the question its card words, the object kept with the spell or ability in the
+order its step is listed, after a spliced spell's prefix), so two of them are two parts. `CostPart` is the part's place.
+`parts.rs` is gone, each function in the module whose job it is (`offer`, `bans`, `executor`, `window`,
+`cast::announce`, `cast::cost`). Every request, event and AI observation of the 7601 scenarios is byte-identical before
+and after each. **Still to do:** `Asker::instance` and `Asker::spell` become `asks: Asking`, with no default: about 150
+`Asker::new` calls and 90 literals with no instance, most of them the static hooks of `static_rules.rs` (`StaticAsker`),
+each a `CardDef` field with no place in an ability list yet - those places are the work. Then this file is folded into
+`engine-design.md`.
 
 Beside each other, in different slots: 2, then 3, then 4 in one; 5 in another; the sweep of askers outside `actions.rs`
 in a third.
