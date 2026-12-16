@@ -3005,8 +3005,9 @@ impl AbilityRef {
     /// (`CardTable::rule`) - its place in the text, as an `Asker` names what is asking (`Asking::Ability`). The kinds with a
     /// band of their own above (`GRANTED_WAY` and the rest) are named there and not counted here.
     pub const RULE: u8 = 160;
-    /// How many rules one card can have named in `RULE`'s band (`CardTable::new` checks every card's).
-    pub const RULES: u8 = 95;
+    /// How many rules one card can have named in `RULE`'s band (`CardTable::new` checks every card's). The index just past
+    /// them names no rule (`no_rule`), and the last (`u8::MAX`) a spell's stack item.
+    pub const RULES: u8 = 94;
     /// Madness's linked triggered ability (CR 702.35a): the core's own, not an entry of any card's list.
     pub const MADNESS: u8 = 127;
     /// Rebound's delayed triggered ability (CR 702.88a): the core's own.
@@ -3177,6 +3178,13 @@ impl AbilityRef {
     pub fn rule(card: CardId, place: usize) -> AbilityRef {
         debug_assert!(place < Self::RULES as usize);
         AbilityRef { card, index: Self::RULE + place as u8 }
+    }
+
+    /// No rule of `card`: what `cantrip_api::CardTable::rule` names a rule the card doesn't list by, rather than another's
+    /// place. Past `RULE`'s band and below a spell's `u8::MAX`, it is no ability (`CardTable::ability` answers it with one
+    /// that does nothing).
+    pub fn no_rule(card: CardId) -> AbilityRef {
+        AbilityRef { card, index: Self::RULE + Self::RULES }
     }
 
     /// Which of its card's rules beside its abilities this names (`RULE`), if it names one.

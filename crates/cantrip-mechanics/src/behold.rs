@@ -122,8 +122,7 @@ fn behold_one(g: &mut dyn Game, asker: Asker, player: PlayerId, except: Option<O
 /// a Jace.
 pub fn as_enters(g: &mut dyn Game, entering: &Entering, filter: ObjectFilter, quality: &'static str) -> Result<bool, Suspend> {
     // Asked as the card's "as this enters" replacement effect (CR 614.12), a static ability of its text.
-    let card = g.card_table().current(g.obj(entering.object));
-    let asker = Asker::rule(g.card_table(), g.state(), entering.object, entering.controller, None, card, RuleList::Enters, 0);
+    let asker = g.enters_asker(entering, entering.controller);
     behold_one(g, asker, entering.controller, Some(entering.object), filter, quality)
 }
 

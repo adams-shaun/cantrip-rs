@@ -1879,15 +1879,19 @@ fn own_to_apply(entering: &mut Entering, card: CardId) {
 
 /// Applies the entering permanent's own replacement (`Entering::own`, CR 614.1c-d): its card's `CardDef::enters`, to the
 /// entry as the replacements applied so far have left it - under `controller`, tapped or not. Applied once: it is
-/// emptied. One that asks a question with no answer yet leaves the entry as far as it got; the run goes on and is
+/// emptied once it has applied, and names the text applying while it does (`Query::enters_asker`). One that asks a question with no answer yet leaves the entry as far as it got; the run goes on and is
 /// replayed with the answer (`Cx::ask_core`), as for every question a zone change asks.
 pub(crate) fn apply_own_entering(cx: &mut Cx, entering: &mut Entering, controller: PlayerId, tapped: bool) {
-    let Some(card) = entering.own.take() else { return };
-    let Some(enters) = cx.cards().get(card).enters else { return };
+    let Some(card) = entering.own else { return };
+    let Some(enters) = cx.cards().get(card).enters else {
+        entering.own = None;
+        return;
+    };
     entering.controller = controller;
     entering.tapped = tapped;
     let before = *entering;
     let _ = cx.own_text(false, |cx| enters(cx, entering));
+    entering.own = None;
     if layers::verifying()
         && let Some(fault) = enters_tier_fault(&before, entering)
     {

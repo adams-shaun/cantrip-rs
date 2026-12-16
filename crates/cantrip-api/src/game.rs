@@ -1029,10 +1029,12 @@ pub trait Query {
         Asker::rule(cards, self.state(), source, controller, by, card, kind, k)
     }
 
-    /// The static ability of `entering`'s card that replaces how it enters (`CardDef::enters`, CR 614.1c, 614.12), asking
-    /// with `controller` as its "you": what a cost it asks is paid as (`Game::may_pay`).
+    /// The static ability that replaces how `entering` enters (`CardDef::enters`, CR 614.1c, 614.12) of the text applying it
+    /// (`Entering::own`), asking with `controller` as its "you": what a cost it asks is paid as (`Game::may_pay`).
     fn enters_asker(&self, entering: &Entering, controller: PlayerId) -> Asker {
-        let card = self.card_table().current(self.obj(entering.object));
+        // Asked only by that replacement as it applies (`CardDef::enters`, run by the engine with `own` naming its text).
+        debug_assert!(entering.own.is_some(), "an entering replacement asks as it applies");
+        let card = entering.own.unwrap_or_else(|| self.card_table().current(self.obj(entering.object)));
         Asker::rule(self.card_table(), self.state(), entering.object, controller, None, card, crate::RuleList::Enters, 0)
     }
 

@@ -154,7 +154,8 @@ pub struct Entering {
     /// Its own "enters tapped / enters with / as it enters" replacements still to apply (`CardDef::enters` of the text it
     /// enters with: its face's, or that of what it enters as a copy of, CR 707.9a - one text, never both), set by the engine
     /// as it prepares the entry and applied by it among the other replacement effects that modify how it enters, in the
-    /// order its controller chooses (CR 614.12, 616.1). Emptied as it applies; a card never reads or sets it.
+    /// order its controller chooses (CR 614.12, 616.1). Emptied once it has applied, and while it applies the text whose
+    /// replacement is applying (`Query::enters_asker`); a card never reads or sets it.
     pub own: Option<CardId>,
     /// It is melding with this card, its counterpart (CR 701.42a, 713.6): the two enter as one permanent, with only the
     /// characteristics of their combined back face (CR 713.5c), which it enters as (`copy`). Set by the meld verb alone.
@@ -5437,7 +5438,7 @@ pub struct CardTable {
     /// none counted in `AbilityRef::RULE`'s band.
     rule_base: Vec<u32>,
     /// For each card with rules, a place for each kind of `RuleList` in order: how many of its rules come before that kind's
-    /// first.
+    /// first; then how many it has.
     rule_places: Vec<u8>,
     /// Per card: it gives players keyword abilities (`CardDef::player_keywords`) or protection (`CardDef::player_protection`).
     /// Read to find the few battlefield sources of one.
@@ -6325,6 +6326,8 @@ impl CardTable {
                 place += n;
             }
             assert!(place <= usize::from(AbilityRef::RULES), "{}: {place} rules beside its abilities, more than can be named", card.name);
+            // And where the last kind's end, so each kind's rules are bounded by the next kind's first.
+            rule_places.push(place as u8);
         }
         let player_keywords: Vec<bool> = cards.iter().map(|c| !c.player_keywords.is_empty() || !c.player_protection.is_empty()).collect();
         // Like `look_back`: one it prints, one it lists to give, or any a static ability of its own could give itself.
@@ -6830,6 +6833,11 @@ impl CardTable {
 
     /// The `k`th rule of `kind` that `card` lists beside its abilities, as an ability of the card (`RuleList`): its place in
     /// the text.
+    ///
+    /// Every caller names a rule `card` lists, read from that card's own list of `kind` at `k` (the engine as it walks a
+    /// text's lists; a card's hook through `Query::rule_asker`, which finds the text listing it). One that names a rule the
+    /// card doesn't list is the caller's mistake, which the checked runs stop at; in play it is named as no rule of the card
+    /// (`AbilityRef::no_rule`), never as another rule's place.
     pub fn rule(&self, card: CardId, kind: RuleList, k: usize) -> AbilityRef {
         match kind {
             RuleList::GrantedWays => AbilityRef::granted_way(card, k),
@@ -6837,9 +6845,15 @@ impl CardTable {
             RuleList::SpellAlternatives => AbilityRef::spell_alternative(card, k),
             RuleList::AbilityAlternatives => AbilityRef::ability_alternative(card, k),
             _ => {
-                let base = self.rule_base[card.0 as usize];
-                debug_assert!(base != u32::MAX && k < kind.count(self.get(card)), "{}: no rule {k} of {kind:?}", self.get(card).name);
-                AbilityRef::rule(card, usize::from(self.rule_places[base as usize + kind as usize]) + k)
+                // A card with no rules has no places (`u32::MAX`), which no index reaches.
+                let at = (self.rule_base[card.0 as usize] as usize).wrapping_add(kind as usize);
+                match (self.rule_places.get(at), self.rule_places.get(at.wrapping_add(1))) {
+                    (Some(&first), Some(&next)) if usize::from(first) + k < usize::from(next) => AbilityRef::rule(card, usize::from(first) + k),
+                    _ => {
+                        debug_assert!(false, "{}: no rule {k} of {kind:?} (a rule is asked as the card that lists it)", self.get(card).name);
+                        AbilityRef::no_rule(card)
+                    }
+                }
             }
         }
     }
