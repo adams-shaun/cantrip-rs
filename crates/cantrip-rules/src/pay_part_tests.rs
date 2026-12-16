@@ -62,7 +62,7 @@ static TAPS_ITSELF: CardDef = CardDef {
     ..BLANK
 };
 static KNOWS_ITS_ABILITY: PayRule = PayRule {
-    able: |_, p| p.asker.instance.is_some_and(|i| i.ability.index == 0) && !p.asker.spell,
+    able: |_, p| p.asker.instance().is_some_and(|i| i.ability.index == 0) && !p.asker.is_spell(),
     ..PayRule::NOTHING
 };
 
@@ -164,7 +164,7 @@ impl Board {
         self.g.state.update_frame(0, |f| f.answers = answers.into_iter().map(|a| (Some(YOU), a)).collect());
     }
     fn scope(&self) -> PaymentScope {
-        PaymentScope::Resolution { payment: 0, asker: Asker::new(self.source, YOU) }
+        PaymentScope::Resolution { payment: 0, asker: self.g.ability_asker(self.source, YOU, 0) }
     }
     /// Pays `cost` up to the commit, and what waits for it.
     fn pay(&mut self, cost: &Cost) -> R<Deferred> {
@@ -200,7 +200,7 @@ impl Board {
     fn judged(&mut self, rule: &'static PayRule, n: u32, taken: &[ObjectId]) -> (Vec<ObjectId>, Vec<i32>, bool, String) {
         let source = self.source;
         let cx = cx(&mut self.g);
-        let p = Payment::new(Asker::new(source, YOU), None, n, taken);
+        let p = Payment::new(cx.ability_asker(source, YOU, 0), None, n, taken);
         let take = crate::pay::bans::takes(&cx, None, &p, rule);
         (take.from, take.rule.goal.map_or_else(Vec::new, |g| g.worth), crate::pay::bans::payable(&cx, None, &p, rule), (rule.words)(&cx, &p))
     }
@@ -516,7 +516,7 @@ fn crew_saddle_and_teamwork_take_untapped_creatures_by_their_power() {
     }
     let one = b.creatures[0];
     let source = b.source;
-    let p = Payment::new(Asker::new(source, YOU), None, 1, &[]);
+    let p = Payment::new(b.g.ability_asker(source, YOU, 0), None, 1, &[]);
     assert_eq!((CREW.reports)(&p, &[one]), vec![Event::Crewed { creature: one, vehicle: source }]);
     assert_eq!((SADDLE.reports)(&p, &[one]), vec![Event::Saddled { creature: one, mount: source }]);
     assert_eq!((TEAMWORK.reports)(&p, &[one]), vec![Event::TappedForTeamwork { creature: one, spell: source }]);
@@ -536,7 +536,7 @@ fn evidence_takes_the_graveyards_cards_by_their_mana_values() {
     assert_eq!(b.judged(&EVIDENCE, 3, &cards[1..]), (vec![cards[0]], vec![1], false, "Collect evidence 3".to_string()));
     assert!(b.judged(&EVIDENCE, 0, &cards).2, "evidence 0 can be collected with no cards");
     let source = b.source;
-    let p = Payment::new(Asker::new(source, YOU), None, 0, &[]);
+    let p = Payment::new(b.g.ability_asker(source, YOU, 0), None, 0, &[]);
     assert_eq!((EVIDENCE.reports)(&p, &[]), vec![Event::CollectedEvidence { player: YOU, by: source }]);
 }
 
@@ -589,7 +589,7 @@ fn a_discard_a_resolving_spell_cant_cause_cant_be_paid() {
 fn the_tap_symbol_of_a_summoning_sick_creature_cant_be_paid() {
     use cantrip_api::pay::{given::TAP_GIVER, source::TAP};
     let judged = |b: &mut Board, rule: &'static PayRule, source: ObjectId, giver: Option<ObjectId>| {
-        let p = Payment::new(Asker::new(source, YOU), None, 1, &[]).given_by(giver);
+        let p = Payment::new(b.g.ability_asker(source, YOU, 0), None, 1, &[]).given_by(giver);
         crate::pay::bans::payable(&cx(&mut b.g), Some(CostFor::Ability), &p, rule)
     };
     let sick = |b: &mut Board, ids: &[ObjectId]| {

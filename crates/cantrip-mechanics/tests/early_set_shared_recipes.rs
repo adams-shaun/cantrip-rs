@@ -47,11 +47,8 @@ fn aura_probe(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let own = creature(g, YOU);
     let opposing = creature(g, THEM);
     let spell = g.state().zone(Zone::STACK)[0];
-    let spell = Asker {
-        spell: true,
-        ..Asker::new(spell, THEM)
-    };
-    let ability = Asker::new(item.object, THEM);
+    let spell = Asker::spell(spell, THEM);
+    let ability = g.item_asker(item, THEM);
     assert_eq!(g.obj(aura).attached_to, Some(own));
     assert!(!g.can_target(&spell, Target::Object(own)));
     assert!(
@@ -148,7 +145,7 @@ fn mana_probe(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
         lasts: ManaLasts::Turn,
     };
     let mut proposal = Proposal::ManaProduction(original);
-    mana::produce_instead::<{ Mana::C as u8 }>(g, &Asker::new(item.object, YOU), &mut proposal);
+    mana::produce_instead::<{ Mana::C as u8 }>(g, &g.item_asker(item, YOU), &mut proposal);
     assert_eq!(
         proposal,
         Proposal::ManaProduction(ManaProduction {
@@ -158,7 +155,7 @@ fn mana_probe(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
         "only mana types change; the tapper, recipient, restriction and lifetime stay intact"
     );
     let once = proposal;
-    mana::produce_instead::<{ Mana::C as u8 }>(g, &Asker::new(item.object, YOU), &mut proposal);
+    mana::produce_instead::<{ Mana::C as u8 }>(g, &g.item_asker(item, YOU), &mut proposal);
     assert_eq!(proposal, once, "already-colorless mana is unchanged");
     Ok(())
 }

@@ -614,7 +614,7 @@ fn grouped_replacement_applicability_is_source_based_at_every_amount() {
     let effect = put(&mut g, &OUTPUT_CHOICE);
     let land = put(&mut g, &TOMB);
     let artifact = put(&mut g, &ROCK);
-    let asker = Asker::new(effect, YOU);
+    let asker = g.ability_asker(effect, YOU, 0);
     let def = &OUTPUT_CHOICE.replacements[0];
     for amount in [1, 2, 7] {
         let make = |permanent| Proposal::ManaProduction(ManaProduction {

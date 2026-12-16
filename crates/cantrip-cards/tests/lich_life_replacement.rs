@@ -32,7 +32,8 @@ fn only_positive_life_gains_of_the_controller_are_replaced() {
     let card = cantrip_cards::all().into_iter().find(|card| card.name == "Lich").unwrap();
     let applies = card.replacements[0].applies;
     let me = PlayerId(0);
-    let asker = Asker::new(ObjectId(0), me);
+    // Lich's replacement effect, by its place in the text: the query reads nothing of it.
+    let asker = Asker::ability(ObjectId(0), me, AbilityInstance::new(AbilityRef::rule(CardId(0), 0), Acquired::OWN), None);
     let event = |player, amount| Proposal::LifeChange(LifeChange::of(player, amount));
     assert!(applies(&UnusedQuery, &asker, &event(me, 1)));
     assert!(!applies(&UnusedQuery, &asker, &event(me, 0)));

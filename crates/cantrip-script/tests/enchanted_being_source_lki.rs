@@ -14,7 +14,7 @@ fn applies(scenario: &str, combat: bool) -> bool {
     }).unwrap();
     let being = cantrip_cards::all().into_iter().find(|c| c.name == "Enchanted Being").unwrap();
     let event = DamageEvent { source: firebrand, target: Target::Object(wall), amount: 1, combat, heal_marked: false, shielded: None };
-    (being.preventions[0].applies)(&game, &Asker::new(wall, PlayerId(0)), &event)
+    (being.preventions[0].applies)(&game, &game.ability_asker(wall, PlayerId(0), 0), &event)
 }
 
 #[test]

@@ -12,7 +12,7 @@ fn snail(q: &dyn Query, asker: &Asker, id: ObjectId) -> bool {
 /// (CR 701.7a, 122.1, 608.2c): decided as the ability resolves, the Snail a permanent of its controller's; with more than one the
 /// counter goes on the one they choose (it is not targeted).
 fn create_a_snail_or_put_a_counter_on_one(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    let asker = Asker::new(item.object, item.controller);
+    let asker = g.item_asker(item, item.controller);
     let snails: Vec<ObjectId> = g.permanents_of(item.controller).into_iter().filter(|&id| snail(g, &asker, id)).collect();
     if snails.is_empty() {
         tokens::create(g, item.controller, &tokens::SNAIL, 1)?;

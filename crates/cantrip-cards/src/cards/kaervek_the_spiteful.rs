@@ -3,13 +3,12 @@ use cantrip_oracle as oracle;
 
 /// "Other creatures get -1/-1." (CR 604.1).
 fn other_creatures_get_1_1_affects(
-    q: &dyn LayerQuery,
+    _: &dyn LayerQuery,
     source: ObjectId,
     affected: ObjectId,
     so_far: &Chars,
 ) -> bool {
-    let asker = &Asker::new(source, q.controller(source));
-    !(asker.source == affected) && (*so_far).is(CardType::Creature)
+    !(source == affected) && (*so_far).is(CardType::Creature)
 }
 
 pub static CARD: CardDef = CardDef {

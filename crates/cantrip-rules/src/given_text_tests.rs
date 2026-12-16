@@ -53,7 +53,7 @@ fn another_dies(_: &dyn Query, me: &Asker, event: &Event) -> Option<Fired> {
 }
 
 fn add_if_you_control_a_goblin(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
-    if you_control_a_goblin(g, &Asker::new(item.object, item.controller)) {
+    if you_control_a_goblin(g, &g.item_asker(item, item.controller)) {
         g.add_mana(item.controller, Mana::G, 1);
     }
     Ok(())
@@ -303,7 +303,7 @@ fn this_costs_a_goblin(_: &dyn Query, source: ObjectId, _: PlayerId, costed: Cos
 
 fn this_costs_less_for_a_goblin(q: &dyn Query, source: ObjectId, player: PlayerId, costed: Costed, _: &[Target]) -> CostDelta {
     let its_own = matches!(costed, Costed::Ability(id, ..) if id == source);
-    if its_own && you_control_a_goblin(q, &Asker::new(source, player)) { CostDelta { less: generic(3), ..CostDelta::NONE } } else { CostDelta::NONE }
+    if its_own && you_control_a_goblin(q, &q.rule_asker(source, player, &REBATE, RuleList::CostChanges, 0)) { CostDelta { less: generic(3), ..CostDelta::NONE } } else { CostDelta::NONE }
 }
 
 /// Ashnod's Altar; "Creatures get +3/+0 as long as you have less than 20 life"; Mana Reflection; an additional cost of its own

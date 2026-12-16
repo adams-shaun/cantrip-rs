@@ -9,8 +9,7 @@ fn green_creatures_have_forestwalk_affects(
     _: ObjectId,
     so_far: &Chars,
 ) -> bool {
-    let asker = &Asker::new(source, q.controller(source));
-    (*so_far).colors.has(q.words(asker.source).color(Color::Green))
+    (*so_far).colors.has(q.words(source).color(Color::Green))
         && (*so_far).is(CardType::Creature)
 }
 

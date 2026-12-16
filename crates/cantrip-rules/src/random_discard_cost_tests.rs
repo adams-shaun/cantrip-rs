@@ -47,7 +47,7 @@ fn a_random_discard_printed_first_waits_for_the_life_printed_after_it() {
 fn random_discard_is_exact_without_replacement_and_rolls_back_its_random_choice() {
     let (mut g,source,_)=board(3);let cost=discard_cards_at_random(1).times(2).expect("fits");
     let part=cost.parts.iter().next().expect("one part, its number added");assert_eq!(part.n,2);
-    let choose=|g:&mut RulesGame,source:ObjectId,part:&pay::PayPart|crate::pay::executor::choose_part(&mut cx(g),None,&pay::Payment::of(Asker::new(source,YOU),None,part,&[]),part);
+    let choose=|g:&mut RulesGame,source:ObjectId,part:&pay::PayPart|{ let asker=g.ability_asker(source,YOU,0); crate::pay::executor::choose_part(&mut cx(g),None,&pay::Payment::of(asker,None,part,&[]),part) };
     let mark=g.state.mark();let log=g.log.len();
     let first=choose(&mut g,source,&part).unwrap();
     assert_eq!(first.len(),2);assert_ne!(first[0],first[1]);

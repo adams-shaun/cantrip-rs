@@ -58,7 +58,7 @@ fn change(cx: &mut Cx, source: ObjectId, from: Color, to: Color) {
     cantrip_api::Game::end_sentence(cx);
 }
 fn payable(cx: &Cx, source: ObjectId) -> bool {
-    can_pay_other_fed(cx, &Asker::new(source, YOU), &BLACK_SYMBOLS, Judged::Activation, None, false)
+    can_pay_other_fed(cx, &cx.ability_asker(source, YOU, 0), &BLACK_SYMBOLS, Judged::Activation, None, false)
 }
 
 #[test]
@@ -90,7 +90,7 @@ fn paying_it_offers_the_cards_and_counts_the_symbols_of_the_changed_color() {
     let mut cx = context(&mut g);
     change(&mut cx, source, Color::Black, Color::Red);
     let one = BLACK_SYMBOLS.parts.iter().next().unwrap();
-    let asker = Asker { instance: None, source, controller: YOU, by: None, spell: false };
+    let asker = cx.ability_asker(source, YOU, 0);
     assert_eq!(choose_part(&mut cx, None, &Payment::new(asker, None, one.n, &[]), &one), Err(crate::Stop::Suspend));
     let RequestKind::ChooseCards { cards: offered, rule, .. } = &g.pending().unwrap().kind else { panic!("the cards are asked") };
     let goal = rule.goal.clone().unwrap();

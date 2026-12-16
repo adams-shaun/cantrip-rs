@@ -168,7 +168,7 @@ fn protection_from_red_does_not_prevent_a_black_and_red_sources_damage_but_still
     let mut cx = context(&mut g, rakdos);
     assert_eq!(cx.chars(rakdos).colors, ColorSet::of(Color::Black).with(Color::Red), "the object keeps its colors");
     assert_eq!(cx.damage_source_chars(rakdos).colors, ColorSet::NONE, "as a source of damage it has none");
-    let asker = Asker::new(rakdos, YOU);
+    let asker = cx.ability_asker(rakdos, YOU, 0);
     assert!(!layers::can_target(cx.cards(), cx.s(), &cx.g.log, &asker, Target::Object(firewalker)), "no ability of it can target the Firewalker (CR 702.16b)");
     assert!(!crate::turn::can_block(&cx, rakdos, firewalker, &[]), "nor can it block the Firewalker (CR 702.16f)");
     assert_eq!(cx.damage(rakdos, Target::Object(firewalker), 2), 2, "its damage is dealt (CR 702.16e asks the source of damage)");

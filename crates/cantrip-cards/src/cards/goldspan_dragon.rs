@@ -19,9 +19,9 @@ fn add_two_mana_any_one_affects(
     affected: ObjectId,
     so_far: &Chars,
 ) -> bool {
-    let asker = &Asker::new(source, q.controller(source));
-    (*so_far).has_subtype(q.words(asker.source).subtype(Subtype::Treasure))
-        && asker.controller == q.controller(affected)
+    let controller = q.controller(source);
+    (*so_far).has_subtype(q.words(source).subtype(Subtype::Treasure))
+        && controller == q.controller(affected)
 }
 
 pub static CARD: CardDef = CardDef {

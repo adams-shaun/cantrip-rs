@@ -178,7 +178,7 @@ fn an_ability_of_an_opponents_black_permanent_cant_target_the_player() {
     let of = |g: &Game, p: PlayerId| *g.state.battlefield().iter().find(|&&id| g.state.obj(id).card == pinger && g.state.obj(id).controller == p).unwrap();
     let (theirs, mine) = (of(&g, P1), of(&g, P0));
     let can = |g: &Game, source: ObjectId, controller: PlayerId, p: PlayerId| {
-        crate::layers::can_target(g.cards, &g.state, &g.log, &Asker::new(source, controller), Target::Player(p))
+        crate::layers::can_target(g.cards, &g.state, &g.log, &g.ability_asker(source, controller, 0), Target::Player(p))
     };
     assert!(!can(&g, theirs, P1, P0), "P1's black source's ability can't target P0");
     assert!(can(&g, theirs, P1, P1));

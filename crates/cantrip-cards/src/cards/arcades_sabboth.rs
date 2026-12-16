@@ -14,9 +14,9 @@ fn untapped_creature_control_gets_0_affects(
     affected: ObjectId,
     so_far: &Chars,
 ) -> bool {
-    let asker = &Asker::new(source, q.controller(source));
+    let controller = q.controller(source);
     (!(q.state().obj(affected).tapped) && (*so_far).is(CardType::Creature)
-        && asker.controller == q.controller(affected))
+        && controller == q.controller(affected))
         && !(q.state().attackers.iter().any(|a| a.id == affected))
 }
 

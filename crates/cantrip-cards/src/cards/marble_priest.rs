@@ -8,9 +8,8 @@ fn all_walls_able_block_creature_rule(
     blocker: ObjectId,
     attacker: ObjectId,
 ) -> bool {
-    let asker = &Asker::new(source, q.controller(source));
-    attacker == asker.source
-        && q.chars(blocker).has_subtype(q.words(asker.source).subtype(Subtype::Wall))
+    attacker == source
+        && q.chars(blocker).has_subtype(q.words(source).subtype(Subtype::Wall))
 }
 
 /// "All Walls able to block this creature do so. Prevent all combat damage that would be dealt to this creature by Walls." (CR 615.1).

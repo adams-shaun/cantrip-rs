@@ -19,7 +19,7 @@ fn look(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let rule = select::creature_cards(select::up_to(1)).with(select::mana_value_at_most(3));
     if let Some(&card) = choose::select(g, you, item.object, Purpose::Reveal, looked.clone(), rule)?.first() {
         g.reveal(you, &[card]);
-        if your_turn(g, &Asker::new(item.object, you)) && ask_may(g, you, item.object, Purpose::Ask(&ASK))? {
+        if your_turn(g, &g.item_asker(item, you)) && ask_may(g, you, item.object, Purpose::Ask(&ASK))? {
             g.put_onto_battlefield(card, you, false)?;
         }
         g.return_to_hand_revealed(&[card]);

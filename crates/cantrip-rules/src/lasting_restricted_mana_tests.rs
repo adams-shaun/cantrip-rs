@@ -14,7 +14,7 @@ const SPELLS: ManaRestriction = ManaRestriction::INSTANT_OR_SORCERY_SPELLS;
 fn add_lasting(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
     g.add_restricted_mana(item.controller, Mana::G, 1, SPELLS);
     g.add_mana_with(item.controller, Mana::B, 1, Some(SPELLS), ManaLasts::Combat);
-    g.add_mana_in_any_combination_with(&Asker::new(item.object, item.controller), ColorSet(0b11111), 3, Some(SPELLS), ManaLasts::Turn)
+    g.add_mana_in_any_combination_with(&g.item_asker(item, item.controller), ColorSet(0b11111), 3, Some(SPELLS), ManaLasts::Turn)
 }
 fn nothing(_: &mut dyn cantrip_api::Game, _: &StackItem) -> Result<(), Suspend> {
     Ok(())
@@ -33,7 +33,7 @@ static ARTIFACT: CardDef = CardDef { name: "Lasting-mana artifact", cost: mana("
 
 /// Klauth, Unrivaled Ancient's mana: two in any combination of colors, only to cast spells, until end of turn.
 fn add_for_spells(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
-    g.add_mana_in_any_combination_with(&Asker::new(item.object, item.controller), ColorSet(0b11111), 2, Some(ManaRestriction::SPELLS), ManaLasts::Turn)
+    g.add_mana_in_any_combination_with(&g.item_asker(item, item.controller), ColorSet(0b11111), 2, Some(ManaRestriction::SPELLS), ManaLasts::Turn)
 }
 static SPELLS_PROBE: CardDef = CardDef { name: "Spells mana probe", spell: spell(&[], add_for_spells), ..PROBE };
 static PUMP: CardDef = CardDef {

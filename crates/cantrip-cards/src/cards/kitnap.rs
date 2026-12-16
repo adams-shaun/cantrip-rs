@@ -8,7 +8,7 @@ use cantrip_oracle as oracle;
 /// creature it was attached to as it left (CR 608.2h), which is tapped and stunned all the same.
 fn tap_enchanted_creature_and_stun_it_unless_the_gift_was_promised(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Some(creature) = attach::tap_attached(g, item) else { return Ok(()) };
-    let promised = { let q: &dyn Query = g; gift::paid(q, &Asker::new(item.object, item.controller)) };
+    let promised = { let q: &dyn Query = g; gift::paid(q, &g.item_asker(item, item.controller)) };
     if !promised {
         g.add_counters(creature, CounterKind::Stun, 3);
     }

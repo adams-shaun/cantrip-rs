@@ -100,6 +100,20 @@ static TOLL_TOAD: CardDef = CardDef {
     ..CardDef::BLANK
 };
 
+/// A cost change of its own text that asks as itself (`Query::rule_asker`), as Arachne, Psionic Weaver's does: what it asks
+/// as, kept for the test to read.
+fn taxes_as_itself(q: &dyn Query, source: ObjectId, player: PlayerId, _: Costed, _: &[Target]) -> CostDelta {
+    TAXED_AS.with(|t| t.set(Some(q.rule_asker(source, player, &TAXER, RuleList::CostChanges, 0))));
+    CostDelta::NONE
+}
+
+thread_local! {
+    static TAXED_AS: std::cell::Cell<Option<Asker>> = const { std::cell::Cell::new(None) };
+}
+
+/// A 2/2 Bear whose cost change asks as itself.
+static TAXER: CardDef = CardDef { name: "Mutate Test Taxer", cost_changes: &[taxes_as_itself], ..BEAR };
+
 fn others_you_control(q: &dyn LayerQuery, source: ObjectId, affected: ObjectId, so_far: &Chars) -> bool {
     affected != source && q.controller(affected) == q.controller(source) && so_far.is(CardType::Creature)
 }
@@ -323,7 +337,7 @@ fn cx(game: &mut Game) -> Cx<'_> {
 
 /// Your main phase with priority and an empty stack, every answer round-tripped through the game-log tree (`Game::verify`).
 fn game() -> Game {
-    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&FILLER, &BEAR, &SOLDIER, &BEAST, &ELK, &CAT, &WOLF_FRONT, &MOTH_FRONT, &TUCK,&TUCK_BOTTOM, &VOID, &REST, &SQUELCHER, &KEEPER, &TOLL_TOAD])));
+    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&FILLER, &BEAR, &SOLDIER, &BEAST, &ELK, &CAT, &WOLF_FRONT, &MOTH_FRONT, &TUCK,&TUCK_BOTTOM, &VOID, &REST, &SQUELCHER, &KEEPER, &TOLL_TOAD, &TAXER])));
     let deck = || vec![table.id_of(&FILLER); 20];
     let mut g = Game::new(table, &Setup { decks: vec![deck(), deck()], ..Default::default() });
     while !g.state.agenda.is_empty() {
@@ -1036,4 +1050,27 @@ fn a_cost_to_attack_printed_twice_on_a_merged_permanent_is_two_payments() {
     }
     g.run();
     assert_eq!(g.state.attackers.len(), 1);
+}
+
+/// CR 702.140e, 607.1: a cost change of a card under the merged permanent's top is that card's static ability, and a hook
+/// that asks as itself (`Query::rule_asker`, Arachne, Psionic Weaver's) names that card's rule, with that component's link -
+/// never a rule of the card on top, which has none.
+#[test]
+fn a_hook_of_a_card_under_another_asks_as_its_own_rule() {
+    let mut g = game();
+    let taxer = put(&mut g, &TAXER, YOU, Zone::BATTLEFIELD);
+    g.state.update_obj(taxer, |o| o.controlled_since = 1);
+    let beast = put(&mut g, &BEAST, YOU, Zone::hand(YOU));
+    add(&mut g, Mana::G, 2);
+    cast_mutating(&mut g, beast, taxer);
+    resolve_all(&mut g, true);
+    assert_eq!(g.chars(taxer).name, "Mutate Test Beast", "the Beast on top");
+    let spell = put(&mut g, &BEAR, YOU, Zone::hand(YOU));
+    TAXED_AS.with(|t| t.set(None));
+    crate::cast::cost::apply_cost_changes_total(&cx(&mut g), YOU, Costed::Spell(spell), mana("{1}{G}"), &[]);
+    let asker = TAXED_AS.with(|t| t.get()).expect("the Taxer's cost change is asked, from under the Beast");
+    let card = g.cards.id_of(&TAXER);
+    assert_eq!(asker.instance().map(|i| i.ability), Some(g.cards.rule(card, RuleList::CostChanges, 0)), "the Taxer's rule");
+    assert_eq!(asker.by, g.cards.link_of_text(&g.state, taxer, card), "asked with the Taxer's own link");
+    assert!(asker.by.is_some(), "a component's text under another has a link of its own");
 }

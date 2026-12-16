@@ -355,7 +355,7 @@ pub(super) fn effect_productions_as(cx: &Cx, id: ObjectId, player: PlayerId, def
         // (CR 107.2), and no object/player or batch members are supplied by an absent real triggering.
         contexts.push(cantrip_state::PendingTrigger { chosen: None, cause: None, source: id, ability, controller: player, subject: Target::None,
             data: [0; 2], event_amount: None, members: Default::default(), count: None, since: None, acquired,
-            instance: cx.triggered_asker(id, player, &chars, nth, ability).instance.map_or(acquired, |i| i.acquisition.acquired), words: Some(words) });
+            instance: cx.triggered_asker(id, player, &chars, nth, ability).instance().map_or(acquired, |i| i.acquisition.acquired), words: Some(words) });
     }
     let named: Vec<Option<Color>> = if let Some(def) = def.filter(|d| d.any_color) {
         let colors = any_types(cx, id, player, def, by, ability, nth);
@@ -415,7 +415,7 @@ pub(super) fn effect_productions_as(cx: &Cx, id: ObjectId, player: PlayerId, def
                         producing: Some(Vec::new()),
                         reached: None,
                     };
-                    let asker = Asker { instance: Some(AbilityInstance { ability, acquisition: instance_nth(cx, id, &chars, nth) }), source: id, controller: player, by, spell: false };
+                    let asker = Asker { asks: Asking::Ability(AbilityInstance { ability, acquisition: instance_nth(cx, id, &chars, nth) }), source: id, controller: player, by };
                     let result = run.acting_as(player, |run| -> R<()> {
                         if let Some(effect) = def.and_then(|d| d.mana) {
                             // ManaEffect callbacks read the announced X on their source (CR 107.3a, 605.3a).
@@ -549,7 +549,7 @@ fn hypothetical_modes(cx: &mut Cx, asker: &Asker, ability: AbilityRef, modal: &M
         affordable: Vec::new(), additional_cost: false, repeat: modal.repeat, pawprints: modal.pawprint_weights() };
     let Answer::Modes(chosen) = cx.ask_core(asker.controller, ask, true)? else { return Err(Stop::Cancel) };
     let mask = chosen.iter().fold(0u32, |mask, &i| modal.with(mask, i as usize));
-    cx.emit_by(Event::ModesChosen { player: asker.controller, source: asker.source, ability, modes: mask }, asker.instance.map_or(AbilityAcquisition::OWN, |i| i.acquisition));
+    cx.emit_by(Event::ModesChosen { player: asker.controller, source: asker.source, ability, modes: mask }, asker.instance().map_or(AbilityAcquisition::OWN, |i| i.acquisition));
     Ok(mask)
 }
 

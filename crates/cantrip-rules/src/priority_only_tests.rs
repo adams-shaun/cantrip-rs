@@ -147,7 +147,7 @@ fn every_payment_context_uses_the_same_restricted_inventory() {
             _ => Paying::OTHER,
         };
         let helpers = Helpers { purpose, ..Helpers::NONE };
-        let scope = PaymentScope::SpecialAction { asker: Asker::new(source, YOU) };
+        let scope = PaymentScope::SpecialAction { asker: cx.ability_asker(source, YOU, 0) };
         assert!(pay_bill(&mut cx, &Bill::of(YOU, source, scope, &Cost::NONE, mana("{U}"), &helpers)).is_err());
         let ask = cx.s().agenda[0].pending.as_ref().unwrap();
         let RequestKind::PayCosts { options, .. } = &ask.kind else { panic!("payment question") };

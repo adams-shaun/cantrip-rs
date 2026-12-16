@@ -46,7 +46,7 @@ fn armory_targets_mounts_and_vehicles_you_control_only() {
     for (player, mine) in [(PlayerId(0), true), (PlayerId(1), false)] {
         for (def, accepted) in [(&MOUNT, true), (&VEHICLE, true), (&DINOSAUR, false)] {
             let target = put(&mut g, table().id_of(def), player);
-            assert_eq!(filter(&g, &Asker::new(source, PlayerId(0)), Target::Object(target)), accepted && mine, "{} / {player:?}", def.name);
+            assert_eq!(filter(&g, &g.ability_asker(source, PlayerId(0), 0), Target::Object(target)), accepted && mine, "{} / {player:?}", def.name);
         }
     }
 }
@@ -60,6 +60,6 @@ fn changing_mount_to_dinosaur_makes_the_armory_target_dinosaurs_instead() {
         duration: Duration::Indefinite, words: Words::NONE });
     for (def, accepted) in [(&MOUNT, false), (&VEHICLE, true), (&DINOSAUR, true)] {
         let target = put(&mut g, table().id_of(def), PlayerId(0));
-        assert_eq!(filter(&g, &Asker::new(source, PlayerId(0)), Target::Object(target)), accepted, "{}", def.name);
+        assert_eq!(filter(&g, &g.ability_asker(source, PlayerId(0), 0), Target::Object(target)), accepted, "{}", def.name);
     }
 }

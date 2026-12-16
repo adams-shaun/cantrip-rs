@@ -9,8 +9,7 @@ fn enchanted_creature_has_shroud_as_affects(
     affected: ObjectId,
     _: &Chars,
 ) -> bool {
-    let asker = &Asker::new(source, q.controller(source));
-    (Some(asker.source)
+    (Some(source)
         .and_then(|o: ObjectId| q.state().obj(o).attached_to)
         .is_some_and(|candidate: ObjectId| !(q.state().obj(candidate).tapped)))
         && (q.state().obj(source).attached_to == Some(affected))

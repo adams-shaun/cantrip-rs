@@ -109,7 +109,7 @@ fn the_discard_offers_only_the_land_that_stays_in_hand() {
     let source = put(&mut game, &DIAMOND, Zone::hand(YOU));
     let cost = discard(1, land);
     let part = cost.parts.iter().next().expect("a discard");
-    let paying = pay::Payment::of(Asker::new(source, YOU), None, &part, &[]);
+    let paying = pay::Payment::of(game.ability_asker(source, YOU, 0), None, &part, &[]);
     crate::pay::executor::choose_part(&mut cx(&mut game), None, &paying, &part).map(|_| ()).expect_err("the choice is asked");
     assert_eq!(offered(&game), vec![staying]);
 }

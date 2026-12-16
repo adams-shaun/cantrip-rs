@@ -227,7 +227,7 @@ fn a_canceled_attempt_does_not_leak_into_a_later_entry_of_the_same_object() {
     let island = context.st().push_obj(Obj::new(t.id_of(&ISLAND), YOU, Zone::BATTLEFIELD));
     context.st().zone_push(Zone::BATTLEFIELD, island);
     let new = cantrip_api::Game::put_onto_battlefield(&mut context, entering, YOU, false).unwrap();
-    let rows: Vec<_> = context.history().sacrificed_as_entered(context.s(), context.linked_to(&Asker::new(new, YOU))).map(|row| row.id).collect();
+    let rows: Vec<_> = context.history().sacrificed_as_entered(context.s(), context.linked_to(&context.ability_asker(new, YOU, 0))).map(|row| row.id).collect();
     assert_eq!(rows, vec![island], "the canceled attempt's Forest is not inherited");
 }
 

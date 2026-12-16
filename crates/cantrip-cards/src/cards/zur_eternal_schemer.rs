@@ -9,9 +9,9 @@ fn enchantment_creatures_control_have_deathtouch_affects(
     affected: ObjectId,
     so_far: &Chars,
 ) -> bool {
-    let asker = &Asker::new(source, q.controller(source));
+    let controller = q.controller(source);
     (*so_far).is(CardType::Enchantment) && (*so_far).is(CardType::Creature)
-        && asker.controller == q.controller(affected)
+        && controller == q.controller(affected)
 }
 
 /// "Enchantment creatures you control have deathtouch, lifelink, and hexproof." (CR 604.1).

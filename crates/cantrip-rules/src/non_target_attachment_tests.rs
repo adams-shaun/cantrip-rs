@@ -234,7 +234,7 @@ fn untargeted_hosts_ignore_hexproof_but_obey_protection_and_match_actual_attachm
     let aura = put(&mut g, &AURA, 0);
     let protected = put(&mut g, &PROTECTED, 1);
     let hexproof = put(&mut g, &HEXPROOF, 1);
-    let asker = Asker::new(aura, PlayerId(0));
+    let asker = g.ability_asker(aura, PlayerId(0), 0);
     assert!(!g.can_target(&asker, Target::Object(hexproof)));
     assert!(g.can_attach_to(aura, hexproof));
     assert!(!g.can_attach_to(aura, protected));

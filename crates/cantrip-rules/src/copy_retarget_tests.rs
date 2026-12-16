@@ -487,7 +487,7 @@ fn an_ability_whose_source_has_left_the_battlefield_may_still_get_new_targets() 
 // Glyph of Delusion and Goblin Welder need the same ordered target-availability check as retargeting.
 fn has_targets(g: &mut Game, specs: &[TargetSpec]) -> bool {
     let source = put(g, &DEPENDENT_TARGETS, YOU, Zone::hand(YOU));
-    crate::targets::slots_satisfiable(&cx(g), &Asker { source, controller: YOU, by: None, spell: true, instance: None }, specs)
+    crate::targets::slots_satisfiable(&cx(g), &Asker { source, controller: YOU, by: None, asks: Asking::Spell }, specs)
 }
 
 #[test]

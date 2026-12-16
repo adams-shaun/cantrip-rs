@@ -17,7 +17,7 @@ fn reveal_a_dinosaur_to_gain_life(g: &mut dyn Game, item: &StackItem) -> Result<
     let revealed = choose::select(g, you, item.object, Purpose::Reveal, hand, REVEAL_UP_TO_ONE)?;
     g.reveal(you, &revealed);
     g.end_sentence();
-    if !revealed.is_empty() || statics::you_control_another::<{ lands::sub(Subtype::Dinosaur) }>(g, &Asker::new(item.object, you)) {
+    if !revealed.is_empty() || statics::you_control_another::<{ lands::sub(Subtype::Dinosaur) }>(g, &g.item_asker(item, you)) {
         g.gain_life(you, 3);
     }
     Ok(())

@@ -205,7 +205,7 @@ fn actual_deathrite_with_a_departed_target_resolves_without_choosing_or_producin
 }
 
 fn dependent_stack_mana(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
-    let colors = own_colors(g, &Asker::new(item.object, item.controller));
+    let colors = own_colors(g, &g.item_asker(item, item.controller));
     if !colors.is_empty() {
         let Answer::Colors(chosen) = g.ask(item.controller, RequestKind::ChooseColors {
             source: item.object, choices: colors, count: 1, purpose: ColorUse::AddMana,
@@ -1170,7 +1170,7 @@ fn current_vivi_and_desolation_definitions_prove_the_printed_combination_recipe_
     let def = printed(&g, "Vivi Ornitier");
     let AbilityDef::Activated(ability) = def.abilities[0] else { unreachable!() };
     in_frame(&mut g, cantrip_state::FrameKind::Settle, vec![Answer::Colors(vec![Color::Blue, Color::Red, Color::Blue])], |cx|
-        cx.acting_as(PlayerId(1), |cx| ability.mana.unwrap()(cx, &Asker::new(source, PlayerId(1)), None))).unwrap();
+        cx.acting_as(PlayerId(1), |cx| { let asker = cx.ability_asker(source, PlayerId(1), 0); ability.mana.unwrap()(cx, &asker, None) })).unwrap();
     assert_eq!(g.state.player(PlayerId(1)).pool, ManaPool([0, 2, 0, 1, 0, 0]));
     let mut g = printed_game();
     let def = printed(&g, "Desolation of Smaug");
@@ -1376,7 +1376,8 @@ fn terminal_combination_runs_preparation_choices_and_intervening_conditions() {
 }
 
 fn opaque_after_combination(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
-    cantrip_mechanics::mana::add_in_any_combination(g, &Asker::new(item.object, item.controller), ColorSet(0b01010), 1)?;
+    let asker = g.item_asker(item, item.controller);
+    cantrip_mechanics::mana::add_in_any_combination(g, &asker, ColorSet(0b01010), 1)?;
     if g.state().player(item.controller).pool.get(Mana::U) > 0 {
         g.add_mana(item.controller, Mana::G, 1);
     }

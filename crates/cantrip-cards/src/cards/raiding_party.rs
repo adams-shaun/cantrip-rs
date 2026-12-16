@@ -4,12 +4,11 @@ use cantrip_oracle as oracle;
 
 /// "This enchantment can't be the target of white spells or abilities from white sources. Sacrifice an Orc: Each player may tap any number of untapped white creatures they control. For each creature tapped this way, that player chooses up to two Plains. Then destroy all Plains that weren't chosen this way by any player." (CR 604.1).
 fn player_tap_any_number_untapped_rule_on(
-    q: &dyn LayerQuery,
+    _: &dyn LayerQuery,
     source: ObjectId,
     subject: ObjectId,
 ) -> bool {
-    let asker = &Asker::new(source, q.controller(source));
-    subject == asker.source
+    subject == source
 }
 
 /// "This enchantment can't be the target of white spells or abilities from white sources. Sacrifice an Orc: Each player may tap any number of untapped white creatures they control. For each creature tapped this way, that player chooses up to two Plains. Then destroy all Plains that weren't chosen this way by any player." (CR 604.1).
@@ -19,8 +18,7 @@ fn player_tap_any_number_untapped_rule_by(
     _by: &Asker,
     by_source: &Chars,
 ) -> bool {
-    let asker = &Asker::new(source, q.controller(source));
-    (*by_source).colors.has(q.words(asker.source).color(Color::White))
+    (*by_source).colors.has(q.words(source).color(Color::White))
 }
 
 /// The color is captured from the resolving ability's text, including text changes before activation (CR 113.7a).

@@ -982,7 +982,7 @@ static STOWER: CardDef = CardDef {
 
 // The grant's exact linked identity is part of the context for a cost's eligibility and final object choice.
 fn is_granting_object(_: &dyn Query, asker: &Asker, object: ObjectId) -> bool {
-    !asker.spell && asker.by.is_some_and(|by| by.object == object)
+    !asker.is_spell() && asker.by.is_some_and(|by| by.object == object)
 }
 static GRANTED_CONTEXT_CHOOSE: CardDef = CardDef {
     name: "Granted choose context probe",
@@ -992,7 +992,7 @@ static GRANTED_CONTEXT_CHOOSE: CardDef = CardDef {
 
 // A spell-only chooser becomes eligible after its controller pays life; the choice itself does not change state.
 fn spell_bear_after_life(q: &dyn Query, asker: &Asker, object: ObjectId) -> bool {
-    asker.spell && q.state().player(asker.controller).life < 20 && is_bear(q, asker, object)
+    asker.is_spell() && q.state().player(asker.controller).life < 20 && is_bear(q, asker, object)
 }
 static CHOOSE_ONLY_SPELL: CardDef = CardDef {
     name: "Choose-only spell probe", types: TypeSet::of(&[CardType::Sorcery]), has_cost: true,
@@ -2951,7 +2951,7 @@ fn granted_choice_uses_the_same_link_for_eligibility_and_payment() {
     let mut g = game();
     let granter = put(&mut g, &FILLER, Zone::BATTLEFIELD);
     let holder = put(&mut g, &BEAR, Zone::BATTLEFIELD);
-    let without_grant = Asker { instance: None, source: holder, controller: YOU, by: None, spell: false };
+    let without_grant = g.ability_asker(holder, YOU, 0);
     assert!(!is_granting_object(&cx(&mut g), &without_grant, holder), "the same object is ineligible without grant context");
     let stamp = g.state.timestamp();
     g.state.effect_push(ContinuousEffect { source: granter, affected: holder, controller: YOU, timestamp: stamp,

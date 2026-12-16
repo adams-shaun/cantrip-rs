@@ -1001,6 +1001,34 @@ pub trait Query {
         Asker::asking(item.object, controller, asks, (by != self.text_linked(item.object)).then_some(by))
     }
 
+    /// The `index`th printed ability of the card `source` is now (`CardTable::current`), asking with `controller` as its "you",
+    /// as `source` has it (`CardTable::instance_of`).
+    fn ability_asker(&self, source: ObjectId, controller: PlayerId, index: u8) -> Asker {
+        let card = self.card_table().current(self.obj(source));
+        let instance = self.card_table().instance_of(self.state(), source, None, AbilityRef { card, index });
+        Asker::ability(source, controller, instance, None)
+    }
+
+    /// The `k`th static ability of `kind` beside the abilities of `def`, a text `source` has, asking with `controller` as its
+    /// "you" (`Asker::rule`): what a hook of `def` given only its source asks as, where it asks something that reads the
+    /// asker. The text is the one of `source`'s texts (`CardTable::texts_linked`) that is `def` - a merged permanent's other
+    /// component's (CR 702.140e) or one a copy effect's exception adds, as well as the card it is now - and of two that are, the
+    /// one this hook is read in (`text_linked`), so it names the rule `def` lists, never the card `source` is now.
+    fn rule_asker(&self, source: ObjectId, controller: PlayerId, def: &'static crate::CardDef, kind: crate::RuleList, k: usize) -> Asker {
+        let cards = self.card_table();
+        let mut found = None;
+        for (card, by) in cards.texts_linked(self.state(), source).filter(|&(card, _)| std::ptr::eq(cards.get(card), def)) {
+            if by.is_some() && by == Some(self.text_linked(source)) {
+                found = Some((card, by));
+                break;
+            }
+            found = found.or(Some((card, by)));
+        }
+        debug_assert!(found.is_some(), "{}: a hook is asked of an object with its text", def.name);
+        let (card, by) = found.unwrap_or_else(|| (cards.current(self.obj(source)), None));
+        Asker::rule(cards, self.state(), source, controller, by, card, kind, k)
+    }
+
     /// The static ability of `entering`'s card that replaces how it enters (`CardDef::enters`, CR 614.1c, 614.12), asking
     /// with `controller` as its "you": what a cost it asks is paid as (`Game::may_pay`).
     fn enters_asker(&self, entering: &Entering, controller: PlayerId) -> Asker {

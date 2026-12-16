@@ -152,7 +152,7 @@ pub fn each_play_rule_named(q: &dyn Query, cards: &CardTable, player: PlayerId, 
 
 /// `player` asking as the play rule `g` names, of a permanent they control or an effect about them.
 pub(crate) fn play_rule_asker(q: &dyn Query, cards: &CardTable, player: PlayerId, g: Grant) -> Asker {
-    Asker { instance: Some(AbilityInstance::new(g.ability, grant_acquired(q, cards, g))), source: g.object, controller: player, by: None, spell: false }
+    Asker { asks: Asking::Ability(AbilityInstance::new(g.ability, grant_acquired(q, cards, g))), source: g.object, controller: player, by: None }
 }
 
 /// The timestamp of the effect of `source`'s play rule or way `ability` (CR 613.7a): its permanent's, or for one it was given
@@ -391,7 +391,7 @@ pub(crate) struct Given<T: 'static> {
 
 impl<T> Given<T> {
     pub(crate) fn asker(&self) -> Asker {
-        Asker { instance: Some(AbilityInstance::new(self.grant.ability, self.acquired)), source: self.source, controller: self.controller, by: self.by, spell: false }
+        Asker { asks: Asking::Ability(AbilityInstance::new(self.grant.ability, self.acquired)), source: self.source, controller: self.controller, by: self.by }
     }
 }
 

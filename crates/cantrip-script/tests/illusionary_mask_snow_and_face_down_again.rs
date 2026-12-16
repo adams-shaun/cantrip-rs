@@ -122,7 +122,7 @@ Bot1.Battlefield.Caelorna, Coral Tyrant.Tapped = true
     let mask_def = cantrip_cards::all().into_iter().find(|d| d.name == "Illusionary Mask").expect("the Mask");
     let mask = *game.state.battlefield().iter().find(|&&id| game.name(id) == "Illusionary Mask").expect("the Mask in play");
     let creature = *game.state.battlefield().iter().find(|&&id| game.name(id) == "Caelorna, Coral Tyrant").expect("Caelorna, face up");
-    let asker = Asker { instance: None, source: mask, controller: PlayerId(0), by: None, spell: false };
+    let asker = game.rule_asker(mask, PlayerId(0), mask_def, RuleList::GrantedReplacements, 0);
     let events = [
         Proposal::Damage(DamageEvent { source: mask, target: Target::Object(creature), amount: 3, combat: false, heal_marked: false, shielded: None }),
         Proposal::Tap(Tap { permanent: creature, controller: PlayerId(0) }),

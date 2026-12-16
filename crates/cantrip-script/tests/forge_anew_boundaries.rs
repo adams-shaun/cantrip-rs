@@ -29,7 +29,7 @@ fn target_and_equip_permissions_respect_type_controller_and_turn() {
     let def = table.get(forge_def);
     let AbilityDef::Triggered(trigger) = def.abilities[0] else { panic!("expected trigger") };
     let filter = trigger.targets[0].filter;
-    let asker = Asker::new(source, you);
+    let asker = game.ability_asker(source, you, 0);
     assert!(filter(&game, &asker, Target::Object(grave_axe)));
     assert!(!filter(&game, &asker, Target::Object(grave_mox)));
     assert!(!filter(&game, &asker, Target::Object(other_axe)));

@@ -8,8 +8,7 @@ fn creature_cant_be_blocked_by_rule(
     blocker: ObjectId,
     attacker: ObjectId,
 ) -> bool {
-    let asker = &Asker::new(source, q.controller(source));
-    !(attacker == asker.source
+    !(attacker == source
         && (q.chars(blocker).is(CardType::Artifact)
             && q.chars(blocker).is(CardType::Creature)))
 }

@@ -182,8 +182,10 @@ pub(crate) fn activation_permitted(cx: &Cx, id: ObjectId, player: PlayerId, abil
     def.activators.map_or(controller == player, |allows| {
         let _text = ability_text(cx, id, index);
         allows(cx, &Asker {
-            instance: Some(AbilityInstance { ability, acquisition: instance_nth(cx, id, &cx.chars(id), index) }),
-            source: id, controller, by, spell: false,
+            asks: Asking::Ability(AbilityInstance { ability, acquisition: instance_nth(cx, id, &cx.chars(id), index) }),
+            source: id,
+            controller,
+            by,
         }, player)
     })
 }

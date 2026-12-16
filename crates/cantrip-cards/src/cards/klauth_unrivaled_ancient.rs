@@ -15,7 +15,7 @@ fn add_mana(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
         .filter(|&&id| g.is_attacking(id) && g.chars(id).is(CardType::Creature))
         .map(|&id| g.chars(id).power.unwrap_or(0))
         .sum();
-    g.add_mana_in_any_combination_with(&Asker::new(item.object, item.controller), ColorSet(0b11111), total.max(0) as u32, Some(ManaRestriction::SPELLS), ManaLasts::Turn)
+    g.add_mana_in_any_combination_with(&g.item_asker(item, item.controller), ColorSet(0b11111), total.max(0) as u32, Some(ManaRestriction::SPELLS), ManaLasts::Turn)
 }
 
 pub static CARD: CardDef = CardDef {

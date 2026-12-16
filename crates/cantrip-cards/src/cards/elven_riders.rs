@@ -8,9 +8,8 @@ fn creature_cant_be_blocked_except_rule(
     blocker: ObjectId,
     attacker: ObjectId,
 ) -> bool {
-    let asker = &Asker::new(source, q.controller(source));
-    !(attacker == asker.source
-        && !((q.chars(blocker).has_subtype(q.words(asker.source).subtype(Subtype::Wall))
+    !(attacker == source
+        && !((q.chars(blocker).has_subtype(q.words(source).subtype(Subtype::Wall))
             || (q.chars(blocker).is(CardType::Creature)
                 && q.chars(blocker).keywords.has(Keyword::Flying)))))
 }

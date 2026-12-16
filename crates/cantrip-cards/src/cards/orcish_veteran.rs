@@ -8,9 +8,8 @@ fn creature_gains_first_strike_rule(
     blocker: ObjectId,
     attacker: ObjectId,
 ) -> bool {
-    let asker = &Asker::new(source, q.controller(source));
-    !(blocker == asker.source
-        && (q.chars(attacker).colors.has(q.words(asker.source).color(Color::White))
+    !(blocker == source
+        && (q.chars(attacker).colors.has(q.words(source).color(Color::White))
             && q.chars(attacker).is(CardType::Creature)
             && q.chars(attacker).power.is_some_and(|v| (i64::from(v)) >= 2)))
 }

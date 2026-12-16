@@ -7,7 +7,7 @@ use cantrip_oracle as oracle;
 fn pump_and_schedule(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     effects::this_gets::<1, 0>(g, item)?;
     g.end_sentence();
-    let asker = Asker { instance: Some(item.asked()), ..Asker::new(item.object, item.controller) };
+    let asker = g.item_asker(item, item.controller);
     if history::this_ability_activations_this_turn(g, &asker) >= 4 {
         delayed::at_next_end_step(g, item, 0, Target::None);
     }

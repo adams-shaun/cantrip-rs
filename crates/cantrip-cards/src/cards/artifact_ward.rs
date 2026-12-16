@@ -8,8 +8,7 @@ fn enchanted_creature_cant_be_blocked_rule(
     blocker: ObjectId,
     attacker: ObjectId,
 ) -> bool {
-    let asker = &Asker::new(source, q.controller(source));
-    !(q.state().obj(asker.source).attached_to == Some(attacker)
+    !(q.state().obj(source).attached_to == Some(attacker)
         && (q.chars(blocker).is(CardType::Artifact)
             && q.chars(blocker).is(CardType::Creature)))
 }
@@ -40,8 +39,7 @@ fn enchanted_creature_cant_be_blocked_rule_on(
     source: ObjectId,
     subject: ObjectId,
 ) -> bool {
-    let asker = &Asker::new(source, q.controller(source));
-    q.state().obj(asker.source).attached_to == Some(subject)
+    q.state().obj(source).attached_to == Some(subject)
 }
 
 /// "Enchanted creature can't be blocked by artifact creatures. Prevent all damage that would be dealt to enchanted creature by artifact sources. Enchanted creature can't be the target of abilities from artifact sources." (CR 604.1).
@@ -51,7 +49,7 @@ fn enchanted_creature_cant_be_blocked_rule_by(
     by: &Asker,
     by_source: &Chars,
 ) -> bool {
-    !(by.spell) && (!by.spell && (*by_source).is(CardType::Artifact))
+    !(by.is_spell()) && (!by.is_spell() && (*by_source).is(CardType::Artifact))
 }
 
 pub static CARD: CardDef = CardDef {

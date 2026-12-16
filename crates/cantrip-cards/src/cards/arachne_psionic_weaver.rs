@@ -20,7 +20,8 @@ fn enters(g: &mut dyn Game, entering: &mut Entering) -> Result<(), Suspend> {
 /// "Spells of the chosen type cost {1} more to cast" (CR 601.2f), whoever casts them.
 fn tax(q: &dyn Query, source: ObjectId, _player: PlayerId, costed: Costed, _: &[Target]) -> CostDelta {
     // A cost change of its own text (CR 601.2f): asked as that text.
-    let Some(chosen) = choose::chosen_card_type(q, &Asker::new(source, q.controller(source))) else { return CostDelta::NONE };
+    let asker = q.rule_asker(source, q.controller(source), &CARD, RuleList::CostChanges, 0);
+    let Some(chosen) = choose::chosen_card_type(q, &asker) else { return CostDelta::NONE };
     match costed {
         Costed::Spell(id) if q.chars(id).is(chosen) => CostDelta::more(1),
         _ => CostDelta::NONE,

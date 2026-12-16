@@ -35,7 +35,7 @@ fn is_rule_source(_: &dyn LayerQuery, source: ObjectId, subject: ObjectId) -> bo
 }
 
 fn aura_spells_cant_target(q: &dyn LayerQuery, source: ObjectId, by: &Asker, by_source: &Chars) -> bool {
-    by.spell && by_source.has_subtype(q.words(source).subtype(Subtype::Aura))
+    by.is_spell() && by_source.has_subtype(q.words(source).subtype(Subtype::Aura))
 }
 
 /// "[This creature] can't be the target of Aura spells" (CR 303.4a, 604.1) as a `CardDef::targeting_rules` entry: an Aura spell

@@ -2409,7 +2409,7 @@ impl<'a> Cx<'a> {
         let acquired = self.resolving_acquired(source);
         let by = layers::given_link(self.g.cards, &self.g.state, source, ability, acquired);
         if let AbilityDef::Triggered(TriggeredDef { condition: Some(condition), .. }) = self.g.cards.ability(ability)
-            && !condition(&*self, &Asker { instance: Some(AbilityInstance::new(ability, acquired)), source, controller, by, spell: false })
+            && !condition(&*self, &Asker { asks: Asking::Ability(AbilityInstance::new(ability, acquired)), source, controller, by })
         {
             return;
         }

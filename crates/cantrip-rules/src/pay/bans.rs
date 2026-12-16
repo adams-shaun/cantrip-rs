@@ -245,7 +245,7 @@ mod tests {
     /// the permanents with counters of its kind, each worth those counters toward its number.
     fn counters_among(c: &Cx, source: ObjectId, cost: &Cost) -> (Vec<(ObjectId, i32)>, bool) {
         let part = cost.parts.iter().next().expect("a removal");
-        let asker = Asker { instance: None, source, controller: ME, by: None, spell: false };
+        let asker = c.ability_asker(source, ME, 0);
         let paying = pay::Payment::of(asker, None, &part, &[]);
         let take = crate::pay::bans::takes(c, None, &paying, part.rule);
         let worth = take.rule.goal.as_ref().expect("a total of counters").worth.clone();

@@ -276,7 +276,7 @@ fn a_card_type_is_chosen_as_it_enters_and_belongs_to_that_object() {
     pick(&mut g, "Sorcery");
     let ask = resolve_all(&mut g);
     let first = *g.state.battlefield().last().unwrap();
-    assert_eq!(choose::chosen_card_type(&g, &Asker::new(first, P0)), Some(CardType::Sorcery));
+    assert_eq!(choose::chosen_card_type(&g, &g.ability_asker(first, P0, 0)), Some(CardType::Sorcery));
     assert_eq!(protected(&g, P0), TypeSet::of(&[CardType::Sorcery]));
     assert_eq!(protected(&g, P1), TypeSet::NONE);
 
@@ -285,7 +285,7 @@ fn a_card_type_is_chosen_as_it_enters_and_belongs_to_that_object() {
     let ask = resolve_all(&mut g);
     let token = *g.state.battlefield().last().unwrap();
     assert_ne!(token, first);
-    assert_eq!(choose::chosen_card_type(&g, &Asker::new(token, P0)), Some(CardType::Creature));
+    assert_eq!(choose::chosen_card_type(&g, &g.ability_asker(token, P0, 0)), Some(CardType::Creature));
     assert_eq!(protected(&g, P0), TypeSet::of(&[CardType::Creature, CardType::Sorcery]));
 
     assert!(act(&mut g, &ask, ActionKind::CastSpell, &BOUNCE, &[]));
@@ -438,7 +438,7 @@ fn a_permanent_is_judged_through_the_layers_and_as_it_last_was() {
         let source = g.state.stack.last().unwrap().object;
         let by = crate::ops::protection_prevents(&cx(&mut g), source, Target::Player(P0), false);
         assert_eq!(by.is_some(), animated, "its damage is a creature's");
-        let asker = Asker { instance: None, source, controller: P0, by: None, spell: false };
+        let asker = g.ability_asker(source, P0, 0);
         assert_eq!(crate::layers::can_target(g.cards, &g.state, &g.log, &asker, Target::Player(P0)), !animated, "and so is the ability (CR 608.2b)");
         resolve_all(&mut g);
         assert_eq!(life(&g), lives);
@@ -454,7 +454,7 @@ fn an_ability_of_a_card_off_the_battlefield_is_judged_on_that_card() {
         emissary(&mut g, P0, word);
         for zone in [Zone::graveyard(P1), Zone::hand(P1)] {
             let source = g.state.push_obj(Obj::new(g.cards.id_of(&BEAR), P1, zone));
-            let ability = Asker { instance: None, source, controller: P1, by: None, spell: false };
+            let ability = g.ability_asker(source, P1, 0);
             assert_eq!(crate::layers::can_target(g.cards, &g.state, &g.log, &ability, Target::Player(P0)), allowed, "{word}");
             assert!(crate::layers::can_target(g.cards, &g.state, &g.log, &Asker::spell(source, P1), Target::Player(P0)), "{word}");
         }

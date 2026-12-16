@@ -41,7 +41,7 @@ static ONCE_TURN: CardDef = CardDef { name:"Once each turn creature",types:TypeS
     abilities:&[ability(Cost::NONE,nothing,"{0}: Do nothing. Activate only once each turn.").once_each_turn()],..CardDef::BLANK };
 fn sacrificial_mana(g:&mut dyn cantrip_api::Game,a:&Asker,_:Option<Color>)->Result<(),Suspend> {
     assert!(g.obj(a.source).became.is_some(),"the source left paying the cost");
-    assert_ne!(a.instance.unwrap().acquisition.origin,ObjectId::NONE,"the physical donor survives in captured metadata");
+    assert_ne!(a.instance().unwrap().acquisition.origin,ObjectId::NONE,"the physical donor survives in captured metadata");
     assert_eq!(cantrip_mechanics::history::this_ability_activations_this_turn(g,a),1);
     g.add_mana(a.controller,Mana::W,1);Ok(())
 }

@@ -8,13 +8,14 @@ fn except_creatures_named_akron_legionnaire_rule(
     attacker: ObjectId,
     _: Target,
 ) -> bool {
-    let asker = &Asker::new(asker.source, q.controller(asker.source));
+    let source = asker.source;
+    let controller = q.controller(source);
     !((!((q.chars(attacker).is(CardType::Creature)
         && q.chars(attacker).name == "Akron Legionnaire"))
         && !((q.chars(attacker).is(CardType::Artifact)
             && q.chars(attacker).is(CardType::Creature)))
         && (q.chars(attacker).is(CardType::Creature)
-            && asker.controller == q.controller(attacker))))
+            && controller == q.controller(attacker))))
 }
 
 pub static CARD: CardDef = CardDef {

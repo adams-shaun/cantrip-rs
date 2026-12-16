@@ -48,7 +48,7 @@ fn target_filter_accepts_only_opposing_blocking_creatures() {
     game.state.set_blockers(vec![opponent_blocker, own_blocker]);
     let AbilityDef::Activated(ability) = &cards.get(cards.find("Sorrow's Path").unwrap()).abilities[0] else { panic!("activated ability") };
     let filter = ability.targets[0].filter;
-    let asker = Asker::new(source, PlayerId(0));
+    let asker = game.ability_asker(source, PlayerId(0), 0);
     assert!(filter(&game, &asker, Target::Object(opponent_blocker)));
     assert!(!filter(&game, &asker, Target::Object(opponent_nonblocker)));
     assert!(!filter(&game, &asker, Target::Object(own_blocker)));

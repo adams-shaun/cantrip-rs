@@ -469,10 +469,9 @@ fn a_targeter_finds_the_ability_by_its_text() {
     let shadows = put(&mut g, &SHADOWS, Zone::BATTLEFIELD);
     let mason = put(&mut g, &MASON, Zone::BATTLEFIELD);
     let (card, other) = (g.cards.id_of(&MASON), g.cards.id_of(&DEMOLISHER));
-    let asking = |ability| Asker { instance: Some(AbilityInstance::new(ability, Acquired::OWN)), ..Asker::new(mason, YOU) };
+    let asking = |ability| Asker::ability(mason, YOU, AbilityInstance::new(ability, Acquired::OWN), None);
     let can = |asker: Asker| crate::layers::can_target(g.cards, &g.state, &g.log, &asker, Target::Object(shadows));
     assert!(!can(asking(AbilityRef { card, index: 0 })), "the printed ability");
     assert!(!can(asking(AbilityRef::delayed(card, 0))), "the reflexive one, in `delayed`");
     assert!(can(asking(AbilityRef { card: other, index: 0 })), "another card's ability at the same place is not named");
-    assert!(can(Asker::new(mason, YOU)), "an ability asked without its identity is none of them");
 }

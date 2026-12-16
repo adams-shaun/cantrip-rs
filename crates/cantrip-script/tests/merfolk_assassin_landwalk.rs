@@ -37,7 +37,7 @@ fn actual_assassin_targets_islandwalk_and_snowislandwalk_on_either_players_creat
     for player in [PlayerId(0), PlayerId(1)] {
         for (def, accepted) in [(&ISLAND, true), (&SNOW_ISLAND, true), (&FOREST, false), (&SNOW_FOREST, false), (&PLAIN, false)] {
             let target = put(&mut g, table().id_of(def), player, Zone::BATTLEFIELD);
-            assert_eq!(filter(&g, &Asker::new(source, PlayerId(0)), Target::Object(target)), accepted, "{} / {player:?}", def.name);
+            assert_eq!(filter(&g, &g.ability_asker(source, PlayerId(0), 0), Target::Object(target)), accepted, "{} / {player:?}", def.name);
         }
     }
 }
@@ -51,7 +51,7 @@ fn changing_island_to_forest_changes_both_the_named_walk_and_its_snow_variant() 
         duration: Duration::Indefinite, words: Words::NONE });
     for (def, accepted) in [(&ISLAND, false), (&SNOW_ISLAND, false), (&FOREST, true), (&SNOW_FOREST, true), (&PLAIN, false)] {
         let target = put(&mut g, table().id_of(def), PlayerId(1), Zone::BATTLEFIELD);
-        assert_eq!(filter(&g, &Asker::new(source, PlayerId(0)), Target::Object(target)), accepted, "{}", def.name);
+        assert_eq!(filter(&g, &g.ability_asker(source, PlayerId(0), 0), Target::Object(target)), accepted, "{}", def.name);
     }
 }
 
@@ -59,5 +59,5 @@ fn changing_island_to_forest_changes_both_the_named_walk_and_its_snow_variant() 
 fn a_snowislandwalker_in_a_graveyard_is_not_a_permanent_target() {
     let (mut g, source, filter) = position();
     let target = put(&mut g, table().id_of(&SNOW_ISLAND), PlayerId(1), Zone::graveyard(PlayerId(1)));
-    assert!(!filter(&g, &Asker::new(source, PlayerId(0)), Target::Object(target)));
+    assert!(!filter(&g, &g.ability_asker(source, PlayerId(0), 0), Target::Object(target)));
 }

@@ -24,7 +24,7 @@ fn probe(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let in_graveyard = moved.objects()[0];
     assert!(g.obj(in_graveyard).token);
     assert_eq!(g.obj(in_graveyard).zone, Zone::graveyard(YOU));
-    let asker = Asker::new(item.object, YOU);
+    let asker = g.item_asker(item, YOU);
     let any = CARD_IN_YOUR_GRAVEYARD.filter;
     let creature = CREATURE_CARD_IN_YOUR_GRAVEYARD.filter;
     assert!(!any(g, &asker, Target::Object(in_graveyard)), "a token is not a card");
@@ -64,7 +64,7 @@ fn graveyard_card_targets_reject_copies_of_cards_before_state_based_cleanup() {
     game.state.zone_push(zone,copy);
     let source=game.state.push_obj(Obj::new(cards.id_of(&SOURCE),YOU,Zone::BATTLEFIELD));
     game.state.zone_push(Zone::BATTLEFIELD,source);
-    let asker=Asker::new(source,YOU);
+    let asker=game.ability_asker(source,YOU,0);
     // A transient copy is not a card (CR108.2), even before CR704.5e removes it.
     for filter in [CARD_IN_YOUR_GRAVEYARD.filter,CREATURE_CARD_IN_YOUR_GRAVEYARD.filter] {
         assert!(filter(&game,&asker,Target::Object(card)));

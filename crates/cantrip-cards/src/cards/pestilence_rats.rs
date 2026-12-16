@@ -7,7 +7,6 @@ fn pestilence_ratss_power_equal_number_apply_0(
     source: ObjectId,
     chars: &mut Chars,
 ) {
-    let asker = &Asker::new(source, q.controller(source));
     chars.power = Some(
         (q
             .state()
@@ -15,10 +14,10 @@ fn pestilence_ratss_power_equal_number_apply_0(
             .iter()
             .copied()
             .filter(|&id| {
-                !(asker.source == id)
+                !(source == id)
                     && q
                         .chars(id)
-                        .has_subtype(q.words(asker.source).subtype(Subtype::Rat))
+                        .has_subtype(q.words(source).subtype(Subtype::Rat))
             })
             .collect::<Vec<ObjectId>>()
             .len() as i64) as i32,

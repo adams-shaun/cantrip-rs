@@ -31,7 +31,7 @@ fn find(g: &dyn Game, def: &'static CardDef, zone: Zone, owner: PlayerId) -> Obj
 fn probe(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     // Query another permanent: a resolving ability retains its own captured words (CR 612.2).
     let rule_source = find(g, &RULE_SOURCE, Zone::BATTLEFIELD, YOU);
-    let asker = Asker::new(rule_source, YOU);
+    let asker = g.ability_asker(rule_source, YOU, 0);
     let own_wall = find(g, &WALL, Zone::BATTLEFIELD, YOU);
     let opposing_wall = find(g, &WALL, Zone::BATTLEFIELD, THEM);
     let graveyard_wall = find(g, &WALL, Zone::graveyard(YOU), YOU);

@@ -24,8 +24,7 @@ fn as_aura_enters_choose_basic_apply_0(
     source: ObjectId,
     chars: &mut Chars,
 ) {
-    let asker = &Asker::new(source, q.controller(source));
-    let Some(chosen) = q.state().chosen_subtype(q.linked_to(asker.source)) else { return };
+    let Some(chosen) = q.state().chosen_subtype(q.linked_to(source)) else { return };
     chars.set_land_subtypes(SubtypeSet::NONE.with(chosen));
 }
 

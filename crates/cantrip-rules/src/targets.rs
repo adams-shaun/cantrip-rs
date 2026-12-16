@@ -321,8 +321,7 @@ pub(crate) fn choose_slots(cx: &mut Cx, player: PlayerId, source: ObjectId, abil
 /// Announce slots after a divided slot, preserving the earlier targets for filters that read them.
 #[allow(clippy::too_many_arguments)]
 fn choose_slots_after(cx: &mut Cx, player: PlayerId, source: ObjectId, ability: Option<AbilityInstance>, specs: &[TargetSpec], counted: u32, paid: u32, x: Option<u32>, by: Option<Linked>, earlier: &[Target], first_spec: u8) -> R<(Vec<Target>, Vec<u8>)> {
-    let spell = ability.is_none();
-    let asker = Asker { instance: ability, source, controller: player, by, spell };
+    let asker = Asker::asking(source, player, ability.map_or(Asking::Spell, Asking::Ability), by);
     let slots = crate::resolve::expand_specs(cx.s(), player, specs);
     let mut targets = earlier.to_vec();
     let start = targets.len();
@@ -330,7 +329,7 @@ fn choose_slots_after(cx: &mut Cx, player: PlayerId, source: ObjectId, ability: 
     for (spec, slot_player, at) in &slots {
         // CR 702.33a, 601.2c: "if this spell was kicked, instead choose ...", the kicker announced by now; CR 702.174a,
         // 601.2c: "if the gift was promised, instead choose ...", the gift announced before the targets (CR 702.174m).
-        let spec = &spec.when_paid(paid).when_promised(spell && cx.s().obj(source).gift.is_some());
+        let spec = &spec.when_paid(paid).when_promised(ability.is_none() && cx.s().obj(source).gift.is_some());
         let before = targets.len();
         'slot: loop {
             // "Of an opponent's choice" (CR 601.7, 602.3): the opponent who chooses is decided first, and the slot's filter asks
@@ -452,7 +451,7 @@ pub(crate) enum Divided {
 pub(crate) fn announce_divided(cx: &mut Cx, player: PlayerId, source: ObjectId, spell: bool, divide: Divide, specs: &[TargetSpec], item: &StackItem, counted: u32, by: Option<Linked>) -> R<(Vec<Target>, Vec<u8>)> {
     let x = announced_x(item);
     let ability = (!spell).then_some(AbilityInstance { ability: item.ability, acquisition: item.instance });
-    let total = divide.total_for(&*cx, &Asker { instance: ability, source, controller: player, by, spell }, item.x);
+    let total = divide.total_for(&*cx, &Asker::asking(source, player, ability.map_or(Asking::Spell, Asking::Ability), by), item.x);
     let mut targets = Vec::new();
     match ask_divided(cx, player, source, ability, &specs[0], total, x, true, by, None)? {
         Divided::Chosen(chosen, shares) => {
@@ -505,7 +504,7 @@ pub(crate) fn ask_divided(cx: &mut Cx, player: PlayerId, source: ObjectId, abili
     if total == 0 {
         return Ok(if spec.required() { Divided::Impossible } else { Divided::Skipped });
     }
-    let asker = Asker { instance: ability, source, controller: player, by, spell: ability.is_none() };
+    let asker = Asker::asking(source, player, ability.map_or(Asking::Spell, Asking::Ability), by);
     let candidates = target_candidates_given(cx, &asker, spec, &[], Target::None, None, x);
     if candidates.is_empty() {
         return Ok(if spec.min == 0 { Divided::Skipped } else { Divided::Impossible });

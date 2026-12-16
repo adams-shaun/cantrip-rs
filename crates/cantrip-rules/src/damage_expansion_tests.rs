@@ -2003,7 +2003,7 @@ fn shared_damage_matchers_preserve_legacy_payload_and_exact_channel() {
             kind: DamageKind::new(true, ColorSet::of(Color::Red)), controller: YOU, recipient_excess: 0, known: u32::MAX };
         let view = cx(&mut g, source);
         let expected = amount;
-        let fired = this_dealt_damage.fires(&view, &Asker::new(source, YOU), &hurt).unwrap();
+        let fired = this_dealt_damage.fires(&view, &view.ability_asker(source, YOU, 0), &hurt).unwrap();
         assert_eq!((fired.subject, fired.data[0]), (Target::Object(source), expected));
         assert_eq!(deals_combat_damage_to_player_subject(&view, source, &combat).unwrap().data[0], expected);
         assert_eq!(equipped_creature_deals_combat_damage_to_player(&view, equipment, &combat).unwrap().data[0], expected);

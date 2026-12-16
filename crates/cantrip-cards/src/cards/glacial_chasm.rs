@@ -14,9 +14,10 @@ fn cumulative_upkeep_pay_2_life_rule(
     attacker: ObjectId,
     _: Target,
 ) -> bool {
-    let asker = &Asker::new(asker.source, q.controller(asker.source));
+    let source = asker.source;
+    let controller = q.controller(source);
     !((q.chars(attacker).is(CardType::Creature)
-        && asker.controller == q.controller(attacker)))
+        && controller == q.controller(attacker)))
 }
 
 /// "Prevent all damage that would be dealt to you." (CR 615.1).

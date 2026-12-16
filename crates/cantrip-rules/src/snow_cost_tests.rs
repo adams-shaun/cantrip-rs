@@ -22,7 +22,7 @@ fn cx(g: &mut Game, source: ObjectId) -> Cx<'_> {
 /// Pays `cost` with mana, and what was spent.
 fn pay(g: &mut Game, source: ObjectId, cost: ManaCost) -> crate::R<ManaPool> {
     use crate::pay::{executor::{Bill, pay_bill, PaymentScope}, mana::Helpers};
-    let scope = PaymentScope::SpecialAction { asker: Asker::new(source, YOU) };
+    let scope = PaymentScope::SpecialAction { asker: g.ability_asker(source, YOU, 0) };
     Ok(pay_bill(&mut cx(g, source), &Bill::of(YOU, source, scope, &Cost::NONE, cost, &Helpers::NONE))?.spent)
 }
 #[test]

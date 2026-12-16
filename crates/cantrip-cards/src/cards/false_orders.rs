@@ -14,7 +14,8 @@ fn false_orders(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     g.end_sentence();
     if effects::ask_may(g, item.controller, item.object, Purpose::Optional)? {
         let attackers: Vec<ObjectId> = g.state().attackers.iter().map(|a| a.id).collect();
-        combat::choose_attacker_to_block(g, &Asker::new(item.object, item.controller), Some(blocker), &attackers)?;
+        let asker = g.item_asker(item, item.controller);
+        combat::choose_attacker_to_block(g, &asker, Some(blocker), &attackers)?;
     }
     Ok(())
 }

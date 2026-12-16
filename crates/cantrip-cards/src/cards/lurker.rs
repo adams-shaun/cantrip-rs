@@ -21,7 +21,7 @@ fn creature_cant_be_target_spells_rule_by(
     by: &Asker,
     _: &Chars,
 ) -> bool {
-    by.spell
+    by.is_spell()
 }
 
 pub static CARD: CardDef = CardDef {

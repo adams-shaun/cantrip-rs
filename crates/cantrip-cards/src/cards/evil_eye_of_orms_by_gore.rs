@@ -8,10 +8,11 @@ fn non_eye_creatures_control_cant_rule(
     attacker: ObjectId,
     _: Target,
 ) -> bool {
-    let asker = &Asker::new(asker.source, q.controller(asker.source));
-    !((!(q.chars(attacker).has_subtype(q.words(asker.source).subtype(Subtype::Eye)))
+    let source = asker.source;
+    let controller = q.controller(source);
+    !((!(q.chars(attacker).has_subtype(q.words(source).subtype(Subtype::Eye)))
         && q.chars(attacker).is(CardType::Creature)
-        && asker.controller == q.controller(attacker)))
+        && controller == q.controller(attacker)))
 }
 
 pub static CARD: CardDef = CardDef {

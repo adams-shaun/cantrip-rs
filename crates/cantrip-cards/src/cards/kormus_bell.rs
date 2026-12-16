@@ -8,8 +8,7 @@ fn all_swamps_1_1_black_apply_1(
     source: ObjectId,
     chars: &mut Chars,
 ) {
-    let asker = &Asker::new(source, q.controller(source));
-    chars.colors = ColorSet::NONE.with(q.words(asker.source).color(Color::Black));
+    chars.colors = ColorSet::NONE.with(q.words(source).color(Color::Black));
 }
 
 pub static CARD: CardDef = CardDef {

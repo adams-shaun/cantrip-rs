@@ -763,52 +763,41 @@ pub enum Asking {
 pub struct Asker {
     pub source: ObjectId,
     pub controller: PlayerId,
-    /// The exact ability being asked, and which instance of it (CR 113.2c): the selected activated ability for its condition or
-    /// mana callback; the triggered ability whose trigger event, intervening "if" or state is asked - the same ability its
-    /// stack item carries (`StackItem::asked`), whichever card of a merged permanent or copy effect prints it (CR 702.140e,
-    /// 707.2), which is no card the object's characteristics name; or the static ability that lets cards be cast or played, or
-    /// gives a cost to cast them for, as an action by it names it (`Grant::ability`) - a play rule under a `PlayRule::While`
-    /// for that condition. What "once each turn" asks the history of. None when asking as a spell, another static rule or a
-    /// card's other hook.
-    pub instance: Option<AbilityInstance>,
     /// The ability whose function is asked, as linked abilities know it (CR 607.1, 607.5), where an effect gave `source`
     /// that ability: what `Query::linked_to` of this asker answers, so the function reads only that ability's links (the
     /// choices it made, the cards it exiled). None for one of the text `source` has - its own or a copy effect's, every
     /// card's own hook (a cost change, a replacement effect, a play rule) - which `Query::text_linked` answers. Set by the
     /// engine as it asks a triggered or activated ability's functions, from how the object acquired the ability.
     pub by: Option<Linked>,
-    /// The one doing it is a spell (CR 112.1) - `source` itself, being cast or on the stack - and not an ability of `source`
-    /// (CR 113.1): what "can't be the target of [quality] spells" reads (CR 115.4, `TargetingRuleKind::Forbid`), and what
-    /// tells a card cast from a hand or graveyard, judged as the spell it becomes (CR 601.2a), from an ability that
-    /// functions there (channel, scavenge), and a spell from its own "when you cast" ability.
-    pub spell: bool,
+    /// What is asking, with no default: the spell `source` (CR 112.1) - being cast or on the stack - or an ability of
+    /// `source` (CR 113.1) and which instance of it (CR 113.2c). A spell is what "can't be the target of [quality] spells"
+    /// reads (CR 115.4, `TargetingRuleKind::Forbid`), and what tells a card cast from a hand or graveyard, judged as the
+    /// spell it becomes (CR 601.2a), from an ability that functions there (channel, scavenge), and a spell from its own
+    /// "when you cast" ability. An ability is the selected activated ability for its condition or mana callback; the
+    /// triggered ability whose trigger event, intervening "if" or state is asked - the same ability its stack item carries
+    /// (`StackItem::asked`), whichever card of a merged permanent or copy effect prints it (CR 702.140e, 707.2), which is no
+    /// card the object's characteristics name; the static ability that lets cards be cast or played, or gives a cost to cast
+    /// them for, as an action by it names it (`Grant::ability`); or any other static ability, by its place in the text
+    /// (`RuleList`, `CardTable::rule`). What "once each turn" asks the history of.
+    pub asks: Asking,
 }
 
 impl Asker {
-    /// `source` and `controller` asking with the text `source` has (`by` none).
-    pub const fn new(source: ObjectId, controller: PlayerId) -> Asker {
-        Asker { instance: None, source, controller, by: None, spell: false }
-    }
-
-    /// The spell `source`, controlled by `controller`, asking (`spell`): being cast, or on the stack. This and `ability` are the
-    /// only ways a payment's asker is made (`pay::Payment`), so that a part of a cost always knows whose it is.
+    /// The spell `source`, controlled by `controller`, asking (`Asking::Spell`): being cast, or on the stack.
     pub const fn spell(source: ObjectId, controller: PlayerId) -> Asker {
-        Asker { instance: None, source, controller, by: None, spell: true }
+        Asker { source, controller, by: None, asks: Asking::Spell }
     }
 
     /// The ability `instance` of `source`, controlled by `controller`, asking; `by` as linked abilities know it, where that
     /// differs from the text `source` has.
     pub const fn ability(source: ObjectId, controller: PlayerId, instance: AbilityInstance, by: Option<Linked>) -> Asker {
-        Asker { instance: Some(instance), source, controller, by, spell: false }
+        Asker { source, controller, by, asks: Asking::Ability(instance) }
     }
 
     /// `source`, controlled by `controller`, asking as `asks` says; `by` as linked abilities know it, where that differs from
     /// the text `source` has.
     pub const fn asking(source: ObjectId, controller: PlayerId, asks: Asking, by: Option<Linked>) -> Asker {
-        match asks {
-            Asking::Spell => Asker { instance: None, source, controller, by, spell: true },
-            Asking::Ability(instance) => Asker::ability(source, controller, instance, by),
-        }
+        Asker { source, controller, by, asks }
     }
 
     /// The `k`th rule of `kind` that the text `card` of `source` lists beside its abilities (`RuleList`), asking: a static
@@ -821,32 +810,30 @@ impl Asker {
 
     /// What is asking.
     pub const fn asks(&self) -> Asking {
-        match self.instance {
-            Some(instance) => Asking::Ability(instance),
-            None => Asking::Spell,
-        }
+        self.asks
     }
 
     /// Whether a spell is asking (`Asking::Spell`).
     pub const fn is_spell(&self) -> bool {
-        self.spell
+        matches!(self.asks, Asking::Spell)
     }
 
     /// The ability asking, if an ability is (`Asking::Ability`).
     pub const fn instance(&self) -> Option<AbilityInstance> {
-        self.instance
+        match self.asks {
+            Asking::Ability(instance) => Some(instance),
+            Asking::Spell => None,
+        }
     }
 
     /// Which spell or ability this is, as it targets (`TargetingForbid`, `Targeter`): a spell, the face of its card it is
     /// on the stack as (`CardTable::cast_as`: the half or Adventure cast, a bestowed Aura, the card a copy of a spell copies, CR 707.10,
-    /// 709.3, 716.3) as `AbilityRef::spell`; an ability, the ability itself (`instance`), whatever object has it or had it.
-    /// The engine names it on every asker it judges targets with; `None` for an ability asked without it (a card's own
-    /// question of what its source could target).
-    pub fn targeting(&self, cards: &CardTable, state: &GameState) -> Option<AbilityRef> {
-        if self.spell {
-            return Some(AbilityRef::spell(cards.cast_as(state.obj(self.source))));
+    /// 709.3, 716.3) as `AbilityRef::spell`; an ability, the ability itself, whatever object has it or had it.
+    pub fn targeting(&self, cards: &CardTable, state: &GameState) -> AbilityRef {
+        match self.asks {
+            Asking::Spell => AbilityRef::spell(cards.cast_as(state.obj(self.source))),
+            Asking::Ability(instance) => instance.ability,
         }
-        self.instance.map(|i| i.ability)
     }
 }
 
@@ -3227,12 +3214,13 @@ impl Targeter {
 
     /// Whether `asker`, a spell or ability about to target or targeting (`TargetingForbid`), is this one.
     pub fn is(&self, q: &dyn LayerQuery, asker: &Asker) -> bool {
-        asker.targeting(q.cards(), q.state()).is_some_and(|r| r.index == self.index && std::ptr::eq(q.cards().get(r.card), self.card))
+        let r = asker.targeting(q.cards(), q.state());
+        r.index == self.index && std::ptr::eq(q.cards().get(r.card), self.card)
     }
 
     /// Whether `asker` is any of `list`.
     pub fn any(list: &[Targeter], q: &dyn LayerQuery, asker: &Asker) -> bool {
-        let Some(r) = asker.targeting(q.cards(), q.state()) else { return false };
+        let r = asker.targeting(q.cards(), q.state());
         let card = q.cards().get(r.card);
         list.iter().any(|t| t.index == r.index && std::ptr::eq(card, t.card))
     }
@@ -5307,6 +5295,7 @@ rule_lists! {
         BlockersInstead => |d| d.blockers_instead.len(),
         ManaCostSpendRules => |d| d.mana_cost_spend_rules.len(),
         Companion => |d| usize::from(d.companion.is_some()),
+        CostChanges => |d| d.cost_changes.len(),
     }
 }
 

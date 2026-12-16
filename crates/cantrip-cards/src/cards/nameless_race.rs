@@ -7,13 +7,12 @@ fn as_creature_enters_pay_any_enters(
     g: &mut dyn Game,
     entering: &mut Entering,
 ) -> Result<(), Suspend> {
-    let asker = &Asker::new(entering.object, entering.controller);
     let payer_0 = entering.controller;
     // "The total number of white nontoken permanents your opponents control plus the total number of white cards in their
     // graveyards" (CR 109.2, 109.2a, 111.1), read through this card's words (CR 612): no more than you can pay (CR 119.4).
     let most_0: u32 = {
         let q: &dyn Query = g;
-        let white = q.words(asker.source).color(Color::White);
+        let white = q.words(entering.object).color(Color::White);
         let theirs = |p: PlayerId| q.state().opponents(entering.controller).any(|o| o == p);
         let permanents = q.state().battlefield().iter()
             .filter(|&&id| q.chars(id).colors.has(white) && !q.state().obj(id).token && theirs(q.controller(id)))

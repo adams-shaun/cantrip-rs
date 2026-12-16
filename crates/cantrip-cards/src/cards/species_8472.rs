@@ -18,7 +18,7 @@ fn itself(_: &dyn LayerQuery, source: ObjectId, subject: ObjectId) -> bool {
 /// CR 115.1, 604.1): a non-spell ability whose source is an artifact, controlled by an opponent of this creature's
 /// controller. A spell from an artifact is not an ability (CR 113.3a).
 fn cant_be_targeted_by_an_opponents_artifact_ability(q: &dyn LayerQuery, source: ObjectId, by: &Asker, by_source: &Chars) -> bool {
-    !by.spell && by_source.is(CardType::Artifact) && by.controller != q.controller(source)
+    !by.is_spell() && by_source.is(CardType::Artifact) && by.controller != q.controller(source)
 }
 
 pub static CARD: CardDef = CardDef {

@@ -7,7 +7,7 @@ fn as_creature_enters_exile_x_enters(
     g: &mut dyn Game,
     entering: &mut Entering,
 ) -> Result<(), Suspend> {
-    let asker = Asker::new(entering.object, entering.controller);
+    let asker = g.enters_asker(entering, entering.controller);
     let cards = g.state().zone(Zone::graveyard(entering.controller)).iter().rev().copied()
         .filter(|&id| targets::card_in_your_graveyard(g, &asker, Target::Object(id), &[]))
         .collect();

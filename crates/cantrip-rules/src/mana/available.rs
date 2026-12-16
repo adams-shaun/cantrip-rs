@@ -1199,7 +1199,7 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
             }
             // "Activate only if ..." (CR 602.5b): a Verge's second color is not there without its land type.
             if let Some(condition) = def.condition
-                && !condition(cx, &Asker { instance: Some(AbilityInstance {ability,acquisition:instance_nth(cx,id,&chars,index)}), source: id, controller: player, by, spell: false })
+                && !condition(cx, &Asker { asks: Asking::Ability(AbilityInstance {ability,acquisition:instance_nth(cx,id,&chars,index)}), source: id, controller: player, by })
             {
                 takes.unmet = true;
                 continue;
@@ -2255,7 +2255,7 @@ pub(crate) fn waiting_mana_triggers(cx: &Cx) -> Vec<WaitingManaTrigger> {
             && t.mana_ability
         {
             let by = layers::given_link(cards, cx.s(), d.source, d.ability, d.acquired);
-            waiting.push((Asker { instance: Some(AbilityInstance::new(d.ability, d.acquired)), source: d.watched(), controller: d.controller, by, spell: false }, t, d.source, Some(*d), WordsKey::PRINTED));
+            waiting.push((Asker { asks: Asking::Ability(AbilityInstance::new(d.ability, d.acquired)), source: d.watched(), controller: d.controller, by }, t, d.source, Some(*d), WordsKey::PRINTED));
         }
     }
     waiting

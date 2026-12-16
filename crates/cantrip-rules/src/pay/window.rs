@@ -99,7 +99,7 @@ pub(crate) fn mana_ability_options_as(cx: &Cx, player: PlayerId, window: ManaWin
             }
             // "Activate only if ..." (CR 602.5b), as Fanatic of Rhonas's ferocious mana.
             if let Some(condition) = def.condition
-                && !condition(cx, &Asker { instance: Some(AbilityInstance {ability,acquisition:instance_nth(cx,id,&chars,index)}), source: id, controller: player, by, spell: false })
+                && !condition(cx, &Asker { asks: Asking::Ability(AbilityInstance {ability,acquisition:instance_nth(cx,id,&chars,index)}), source: id, controller: player, by })
             {
                 continue;
             }
@@ -483,7 +483,7 @@ fn activate_mana_worded(
     } else {
         cx.record_by(activated, instance.acquisition);
     }
-    let asker = Asker { instance: Some(instance), source, controller: player, by, spell: false };
+    let asker = Asker { asks: Asking::Ability(instance), source, controller: player, by };
     // What the ability itself produces (CR 106.12a), told from every pool before and after it - its tapper's, and another's
     // it adds to ("that player adds", Spectral Searchlight) - of whatever restriction, but not what the triggered mana
     // abilities it triggers add. Where a replacement effect could apply, the production says it instead (`produce`).
@@ -772,7 +772,7 @@ fn activation_triggers(cx: &mut Cx, since: u32) -> R<()> {
                     item.subject = fired.subject;
                     item.data = fired.data;
                     item.acquired = acquired;
-                    item.instance = asker.instance.unwrap_or(item.asked()).acquisition;
+                    item.instance = asker.instance().unwrap_or(item.asked()).acquisition;
                     item.words = words.unwrap_or_else(|| cantrip_api::words(cx.cards(), cx.s(), id));
                     // Once for each occurrence the event contains (CR 603.2c, `TriggeredDef::occurrences`), each again for
                     // what makes it trigger an additional time.

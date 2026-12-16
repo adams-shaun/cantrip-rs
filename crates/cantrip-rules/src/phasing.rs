@@ -636,7 +636,7 @@ mod tests {
         assert_eq!(Query::chars(&context, bear).colors, ColorSet::of(Color::Red));
         assert!(crate::layers::chars(context.cards(), context.s(), &context.g.log, warden).protection.has(Color::Red));
         assert_eq!(crate::ops::protection_prevents(&context, bear, Target::Object(warden), false), Some(warden));
-        assert!(!crate::layers::can_target(context.cards(), context.s(), &context.g.log, &Asker { instance: None, source: bear, controller: PlayerId(0), by: None, spell: false }, Target::Object(warden)));
+        assert!(!crate::layers::can_target(context.cards(), context.s(), &context.g.log, &context.ability_asker(bear, PlayerId(0), 0), Target::Object(warden)));
         assert_eq!(crate::ops::damage(&mut context, bear, Target::Object(warden), 1, false), 0);
         assert_eq!(context.s().obj(warden).damage, 0);
         phase_in(&mut context, &[bear]);

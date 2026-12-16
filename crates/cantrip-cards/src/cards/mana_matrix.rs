@@ -9,9 +9,9 @@ fn instant_enchantment_spells_cast_cost_rule(
     costed: Costed,
     _: &[Target],
 ) -> CostDelta {
-    let asker = &Asker::new(source, q.controller(source));
+    let controller = q.controller(source);
     let Costed::Spell(spell) = costed else { return CostDelta::NONE };
-    if player == asker.controller
+    if player == controller
         && (q.chars(spell).is(CardType::Instant)
             || q.chars(spell).is(CardType::Enchantment))
     {

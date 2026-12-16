@@ -8,10 +8,10 @@ fn creature_gets_1_1_as_affects(
     affected: ObjectId,
     _: &Chars,
 ) -> bool {
-    let asker = &Asker::new(source, q.controller(source));
+    let controller = q.controller(source);
     (q
         .state()
-        .opponents(asker.controller)
+        .opponents(controller)
         .collect::<Vec<PlayerId>>()
         .into_iter()
         .any(|bound_0: PlayerId| {
@@ -26,7 +26,7 @@ fn creature_gets_1_1_as_affects(
                             && q
                                 .chars(id)
                                 .colors
-                                .has(q.words(asker.source).color(Color::White)))
+                                .has(q.words(source).color(Color::White)))
                 })
                 .count() >= 1
         })) && (source == affected)

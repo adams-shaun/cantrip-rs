@@ -256,7 +256,7 @@ fn a_room_ability_that_outlasts_its_dungeon_reads_it_as_it_last_existed() {
     let warded = g.state.push_obj(Obj::new(g.cards.id_of(&WARDED), B, Zone::BATTLEFIELD));
     g.state.zone_push(Zone::BATTLEFIELD, warded);
     g.state.see_statics();
-    assert_eq!([first, second].map(|source| Query::can_target(&g, &Asker::new(source, A), Target::Object(warded))), [false, true]);
+    assert_eq!([first, second].map(|source| Query::can_target(&g, &g.ability_asker(source, A, 0), Target::Object(warded))), [false, true]);
     // One that left the game colorless is not colored after.
     let mut g = game(2);
     for _ in 0..4 {

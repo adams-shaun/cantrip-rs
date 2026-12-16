@@ -88,8 +88,8 @@ fn the_cast_triggers_ask_whose_hand() {
     let mut t = Table::new();
     let theirs = t.instant(THEM, YOU, Zone::STACK, Some(ZoneKind::Hand));
     let mine = t.instant(YOU, YOU, Zone::STACK, Some(ZoneKind::Hand));
-    let me = Asker::new(t.source, YOU);
     let g = &t.game;
+    let me = g.ability_asker(t.source, YOU, 0);
 
     assert!(you_cast_an_instant_or_sorcery_from_your_hand(g, &me, &cast_event(theirs, YOU)).is_none());
     assert!(you_cast_an_instant_or_sorcery_from_your_hand(g, &me, &cast_event(mine, YOU)).is_some());

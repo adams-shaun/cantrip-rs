@@ -538,7 +538,7 @@ pub(super) fn slots_filled(slots: &[&[ObjectId]]) -> bool {
 /// The permanent that gave the ability `asker` asks as, where one did (CR 201.5a, `AbilityAcquisition::granter`): what a part
 /// given it takes (`Payment::giver`).
 fn giver_of(asker: &Asker) -> Option<ObjectId> {
-    asker.instance.map(|i| i.acquisition.granter).filter(|&g| g != ObjectId::NONE)
+    asker.instance().map(|i| i.acquisition.granter).filter(|&g| g != ObjectId::NONE)
 }
 
 /// The untapped permanents `player`'s mana abilities could tap as they are activated now (CR 601.2g, 605.3a): each one

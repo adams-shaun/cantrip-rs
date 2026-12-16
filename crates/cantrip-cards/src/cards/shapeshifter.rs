@@ -38,9 +38,8 @@ fn as_creature_enters_choose_number_apply_0(
     source: ObjectId,
     chars: &mut Chars,
 ) {
-    let asker = &Asker::new(source, q.controller(source));
     // This text chooses only 0 through 7; an unchosen number is zero (CR 107.2).
-    let number = q.state().chosen_number(q.linked_to(asker.source)).unwrap_or(0) as i32;
+    let number = q.state().chosen_number(q.linked_to(source)).unwrap_or(0) as i32;
     chars.power = Some(number);
     chars.toughness = Some(7 - number);
 }

@@ -21,7 +21,7 @@ fn target_filter_distinguishes_card_from_card_copy() {
     game.state.zone_push(graveyard, copy);
     let AbilityDef::Activated(ability) = table.get(dreams).abilities[0] else { panic!("expected activation") };
     let filter = ability.targets[0].filter;
-    let asker = Asker::new(source, you);
+    let asker = game.ability_asker(source, you, 0);
     assert!(filter(&game, &asker, Target::Object(card)));
     assert!(!filter(&game, &asker, Target::Object(copy)));
 }

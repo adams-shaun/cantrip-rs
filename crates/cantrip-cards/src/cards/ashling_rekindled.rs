@@ -4,8 +4,8 @@ use cantrip_oracle as oracle;
 
 /// "Whenever this creature transforms into Ashling, Rimebound and at the beginning of your first main phase": one
 /// ability with two trigger events (CR 603.2).
-fn transforms_or_first_main(q: &dyn Query, source: ObjectId, event: &Event) -> Option<Fired> {
-    triggers::this_transforms(q, source, event).or_else(|| triggers::your_first_main_phase(q, &Asker { instance: None, source, controller: q.controller(source), by: None, spell: false }, event))
+fn transforms_or_first_main(q: &dyn Query, asker: &Asker, event: &Event) -> Option<Fired> {
+    triggers::this_transforms(q, asker.source, event).or_else(|| triggers::your_first_main_phase(q, asker, event))
 }
 
 /// "You may discard a card. If you do, draw a card."
@@ -35,7 +35,7 @@ fn add_mana(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 
 pub static BACK: CardDef = CardDef {
     abilities: &[
-        triggered(when(EventMask(EventMask::TRANSFORMED.0 | EventMask::STEP_BEGAN.0), transforms_or_first_main), add_mana, "Whenever this creature transforms into Ashling, Rimebound and at the beginning of your first main phase, add two mana of any one color. Spend this mana only to cast spells with mana value 4 or greater.").produces_mana(),
+        triggered(when_asked(EventMask(EventMask::TRANSFORMED.0 | EventMask::STEP_BEGAN.0), transforms_or_first_main), add_mana, "Whenever this creature transforms into Ashling, Rimebound and at the beginning of your first main phase, add two mana of any one color. Spend this mana only to cast spells with mana value 4 or greater.").produces_mana(),
         triggered(triggers::YOUR_FIRST_MAIN_PHASE, pay_red, "At the beginning of your first main phase, you may pay {R}. If you do, transform Ashling."),
     ],
     ..oracle::ASHLING_RIMEBOUND

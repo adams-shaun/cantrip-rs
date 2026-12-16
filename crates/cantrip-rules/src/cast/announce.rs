@@ -52,7 +52,8 @@ pub(super) fn cast_modes(
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn choose_modes(cx: &mut Cx, player: PlayerId, source: ObjectId, acquisition: Option<AbilityAcquisition>, ability: AbilityRef, modal: &ModalDef, range: (u8, u8), base: ManaCost, by: Option<Linked>, any: AnyMana) -> R<u32> {
     let (least, max) = range;
-    let asker = Asker { instance: acquisition.map(|acquisition| AbilityInstance { ability, acquisition }), source, controller: player, by, spell: acquisition.is_none() };
+    let asks = acquisition.map_or(Asking::Spell, |acquisition| Asking::Ability(AbilityInstance { ability, acquisition }));
+    let asker = Asker::asking(source, player, asks, by);
     let eligible = eligible_modes(cx, &asker, modal);
     let costed = modal.modes.iter().any(|m| m.cost.mana_value() > 0);
     let affordable: Vec<u8> = if costed {
@@ -807,7 +808,7 @@ fn ask_optional(cx: &mut Cx, player: PlayerId, spell: ObjectId, face: CardId, la
 /// ability's own cost alone when it names no choice.
 /// `asker` is the ability.
 pub(crate) fn choose_cost_way(cx: &mut Cx, asker: &Asker, def: &'static ActivatedDef, base: ManaCost, paid: Option<CostFor>, any: AnyMana) -> R<Option<Cost>> {
-    let Asker { source, controller: player, instance: Some(AbilityInstance { ability, .. }), .. } = *asker else { return Err(Stop::Cancel) };
+    let Asker { source, controller: player, asks: Asking::Ability(AbilityInstance { ability, .. }), .. } = *asker else { return Err(Stop::Cancel) };
     if def.cost_choice.is_empty() {
         return Ok(None);
     }

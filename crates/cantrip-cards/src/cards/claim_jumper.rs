@@ -30,7 +30,7 @@ fn may_search_for_a_plains(g: &mut dyn Game, item: &StackItem) -> Result<bool, S
 /// second check is made again after the first pass (a declined first pass leaves the lands as they were), and the library is
 /// shuffled once at the end, and only if a search was made.
 fn search_for_plains_and_maybe_repeat(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    let asker = Asker::new(item.object, item.controller);
+    let asker = g.item_asker(item, item.controller);
     let mut searched = may_search_for_a_plains(g, item)?;
     let repeat = {
         let q: &dyn Query = g;

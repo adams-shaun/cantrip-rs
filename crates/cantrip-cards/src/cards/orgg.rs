@@ -41,8 +41,7 @@ fn creature_cant_attack_if_defending_rule_2(
     blocker: ObjectId,
     attacker: ObjectId,
 ) -> bool {
-    let asker = &Asker::new(source, q.controller(source));
-    !(blocker == asker.source
+    !(blocker == source
         && (q.chars(attacker).is(CardType::Creature)
             && q.chars(attacker).power.is_some_and(|v| (i64::from(v)) >= 3)))
 }

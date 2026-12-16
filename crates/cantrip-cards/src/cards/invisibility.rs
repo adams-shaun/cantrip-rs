@@ -9,9 +9,8 @@ fn enchanted_creature_cant_be_blocked_rule(
     blocker: ObjectId,
     attacker: ObjectId,
 ) -> bool {
-    let asker = &Asker::new(source, q.controller(source));
-    !(q.state().obj(asker.source).attached_to == Some(attacker)
-        && !(q.chars(blocker).has_subtype(q.words(asker.source).subtype(Subtype::Wall))))
+    !(q.state().obj(source).attached_to == Some(attacker)
+        && !(q.chars(blocker).has_subtype(q.words(source).subtype(Subtype::Wall))))
 }
 
 pub static CARD: CardDef = CardDef {

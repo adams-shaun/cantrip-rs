@@ -4331,7 +4331,7 @@ pub fn can_target(cards: &CardTable, state: &GameState, log: &[Record], asker: &
             // A spell not yet cast is judged as the spell it would be on the stack (`Object` below, `targeting_readers`): here,
             // on everything that does not read its characteristics.
             let source = state.obj(asker.source);
-            let cast = !asker.spell || source.zone.is(ZoneKind::Battlefield) || source.zone.is(ZoneKind::Stack);
+            let cast = !asker.is_spell() || source.zone.is(ZoneKind::Battlefield) || source.zone.is(ZoneKind::Stack);
             if player_statics_forbid_targeting(cards, state, log, p, asker, cast) {
                 return false;
             }
@@ -4369,7 +4369,7 @@ pub fn can_target(cards: &CardTable, state: &GameState, log: &[Record], asker: &
             // to it there (CR 709.3, 716.3, 712.6), which the card where it is need not have. What reads them is judged with it
             // there (`ops::as_cast`); here it is judged on everything else.
             let source = state.obj(asker.source);
-            if asker.spell && !source.zone.is(ZoneKind::Battlefield) && !source.zone.is(ZoneKind::Stack) {
+            if asker.is_spell() && !source.zone.is(ZoneKind::Battlefield) && !source.zone.is(ZoneKind::Stack) {
                 return true;
             }
             let source_chars = source_chars(cards, state, log, asker.source);
@@ -5894,8 +5894,14 @@ mod player_keyword_tests {
         let mut state = GameState::new(2, 0);
         let veil = put(&cards, &mut state, "Player Shroud Test Veil", 0, Zone::BATTLEFIELD);
         let ward = put(&cards, &mut state, "Player Hexproof Test Ward", 1, Zone::BATTLEFIELD);
-        let mine = Asker { instance: None, source: put(&cards, &mut state, "Player Keyword Test Spark", 0, Zone::hand(PlayerId(0))), controller: PlayerId(0), by: None, spell: false };
-        let theirs = Asker { instance: None, source: put(&cards, &mut state, "Player Keyword Test Spark", 1, Zone::hand(PlayerId(1))), controller: PlayerId(1), by: None, spell: false };
+        // Each Spark's first ability, asking from its owner's hand.
+        let spark = |state: &mut GameState, player| {
+            let source = put(&cards, state, "Player Keyword Test Spark", player, Zone::hand(PlayerId(player)));
+            let ability = AbilityRef { card: state.obj(source).card, index: 0 };
+            Asker::ability(source, PlayerId(player), AbilityInstance::new(ability, Acquired::OWN), None)
+        };
+        let mine = spark(&mut state, 0);
+        let theirs = spark(&mut state, 1);
         state.see_statics();
         assert!(player_has(&cards, &state, &[], PlayerId(0), Keyword::Shroud));
         assert!(!player_has(&cards, &state, &[], PlayerId(1), Keyword::Shroud));

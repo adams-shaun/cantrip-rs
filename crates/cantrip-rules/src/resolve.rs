@@ -261,10 +261,10 @@ pub(crate) fn item_instance(item: &StackItem) -> Option<AbilityInstance> {
     (item.kind != StackKind::Spell).then(|| item.asked())
 }
 
-/// The asker `item`'s targets are changed or chosen anew with (CR 115.7, 707.10c): `Query::item_asker`, naming the ability
-/// it is (`item_instance`).
+/// The asker `item`'s targets are changed or chosen anew with (CR 115.7, 707.10c): `Query::item_asker`, which names the
+/// spell or the ability it is.
 pub(crate) fn item_targeting_asker(q: &dyn Query, item: &StackItem) -> Asker {
-    Asker { instance: item_instance(item), ..q.item_asker(item, item.controller) }
+    q.item_asker(item, item.controller)
 }
 
 /// Whether target `slot` of an item is still legal (CR 608.2b): the target is still what it was, the slot's filter
@@ -283,13 +283,12 @@ pub fn target_legal(cards: &'static CardTable, state: &GameState, events: &[Reco
     // Asked as the spell or ability it is (CR 607.5): one an effect gave its source reads only its own links.
     let by = Linked { object: item.object, text: cards.linked_card(item.ability.card), acquired: item.acquired };
     // Asked as the very ability it is (`Asker::targeting`), whatever has become of its source (CR 113.7a).
-    let asker = Asker {
-        instance: item_instance(item),
-        source: item.object,
-        controller: item.controller,
-        by: Some(by).filter(|&by| by != cards.linked_to(state, item.object)),
-        spell: item.kind == StackKind::Spell,
-    };
+    let asker = Asker::asking(
+        item.object,
+        item.controller,
+        item_instance(item).map_or(Asking::Spell, Asking::Ability),
+        Some(by).filter(|&by| by != cards.linked_to(state, item.object)),
+    );
     if let Target::Object(id) = target
         && !live(state, id)
     {

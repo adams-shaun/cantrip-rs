@@ -185,7 +185,7 @@ fn the_ring_tempts_you_and_choosing_a_ring_bearer_trigger_in_that_order() {
     let at = |pred: &dyn Fn(&Event) -> bool| game.log.iter().position(|r| pred(&r.event)).unwrap();
     assert!(at(&|e| matches!(e, Event::RingBearerChosen { .. })) < at(&|e| matches!(e, Event::RingTempted { .. })));
     let event = Event::RingTempted { player: YOU, bearer: Some(bear) };
-    let asker = |player| Asker { instance: None, source: tempter, controller: player, by: None, spell: false };
+    let asker = |player| game.ability_asker(tempter, player, 0);
     let tempts = the_ring::RING_TEMPTS_YOU.asked.unwrap();
     assert_eq!(tempts(&game, &asker(YOU), &event), Fired::about(Target::Object(bear)));
     assert_eq!(tempts(&game, &asker(THEM), &event), None);

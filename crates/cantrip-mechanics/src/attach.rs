@@ -238,7 +238,7 @@ fn attached_to_source(view: &dyn LayerQuery, source: ObjectId, subject: ObjectId
 }
 
 fn targeting_spell(_: &dyn LayerQuery, _: ObjectId, by: &Asker, _: &Chars) -> bool {
-    by.spell
+    by.is_spell()
 }
 
 /// "Enchanted creature can't be the target of spells" (CR 115.1a, 604.1), a rule of the Aura rather than shroud granted

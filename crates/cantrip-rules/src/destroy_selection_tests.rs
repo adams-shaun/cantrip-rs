@@ -54,7 +54,7 @@ fn indestructible_is_a_destruction_permission_not_a_targeting_restriction() {
     let (mut game, soft, hard) = board();
     assert!(game.can_destroy(soft));
     assert!(!game.can_destroy(hard));
-    assert!(game.can_target(&Asker::new(soft, THEM), Target::Object(hard)));
+    assert!(game.can_target(&game.ability_asker(soft, THEM, 0), Target::Object(hard)));
     let moved = ops::destroy_together(&mut cx(&mut game), &[soft, hard], ZoneReason::Destroy);
     assert_eq!(moved.len(), 1);
     assert!(game.is_on_battlefield(hard));
