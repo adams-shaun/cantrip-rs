@@ -10,8 +10,8 @@ use crate::layers::{self, live};
 use crate::pay::bans::resolution_may_cause;
 use crate::pay::executor::{Bill, commit, Deferred, pay_scheduled_costs, PaymentScope};
 use crate::pay::mana::{
-    Helpers, Paying, pool_announcements_pay, pool_pays, quality_groups, quality_plan, quality_uncovered, spendable,
-    symbols_paid_with_life, uncovered, with_as_though,
+    Helpers, Paying, pool_announcements_pay, pool_pays, quality_groups, quality_plan, quality_uncovered, spendable, spending,
+    symbols_paid_with_life, uncovered,
 };
 use crate::pay::offer::{can_pay_other_fed, Judged};
 use crate::pay::parts::{
@@ -226,22 +226,24 @@ fn pay_during_resolution_inner(
         // Once a mana ability has cost the payer the life the payment needs, or what another part takes, there is nothing
         // left to do but decline - or, where X sets the life, lower X.
         let mut options = Vec::new();
-        let pool = spendable(cx, payer, source, purpose);
         // Mana spent as though it were mana of any color where a rule lets the payer for this payment (CR 609.4b), as the
         // payment itself asks (`pay_mana_used`, `spending_for`): no spell is cast and no ability activated by it.
         // With it, what each type may be spent as though it were (CR 609.4b, `static_rules::spend_as_though`): then the pool
         // pays as a flow, as it does snow mana.
         let spenders = static_rules::any_mana_spenders(cx);
-        let any = static_rules::lets_spend_any_mana(cx, &spenders, &Spending { player: payer, source: Some(source), purpose: SpendingFor::Other });
+        let any = static_rules::lets_spend_any_mana(cx, &spenders, &SpendingAsked { player: payer, source: Some(source), purpose: SpendingFor::Other });
         let as_though = if spenders.is_empty() { [0; 6] } else { static_rules::spend_as_though(cx, &spenders, payer) };
+        let how = spending(cx, payer, source, purpose, any, as_though);
+        let viewed = how.viewed();
+        let pool = spendable(cx, payer, &how);
         // Waterbend's taps pay only its generic component; the remainder still observes snow provenance.
         let bent = bendable(cx, payer, cost.waterbend.generic);
         let judged = ManaCost { generic: total.generic - bent.min(total.generic), ..total };
         let life_room = payable_life(cx, payer) - life_paid(life);
-        let flow = judged.snow > 0 || as_though != [0; 6];
+        let flow = judged.snow > 0 || how.spends_as_though();
         let covers = |judged: &ManaCost, life_room: i32| if flow {
-            let groups = with_as_though(quality_groups(cx, payer, source, purpose, &[]), &as_though);
-            pool_announcements_pay(judged, life_room, any, &|cost| quality_plan(&groups, cost).is_some())
+            let groups = quality_groups(cx, payer, &how, &[]);
+            pool_announcements_pay(judged, life_room, any, &|cost| quality_plan(&groups, cost, &viewed).is_some())
         } else { pool_pays(&pool, judged, life_room, any) };
         // Some of its symbols paid with life rather than mana, where a static ability lets the payer (CR 601.2h, K'rrik's:
         // `announce_symbol_life` asks which as it is paid), from the life the rest of it leaves.
@@ -251,15 +253,15 @@ fn pay_during_resolution_inner(
             rules.reaches(&judged) && symbols_paid_with_life(&judged, &rules, life_room.max(0) as u64, &mut |rest, used| covers(rest, life_room - used as i32))
         };
         let remaining = if flow {
-            let groups = with_as_though(quality_groups(cx, payer, source, purpose, &[]), &as_though);
+            let groups = quality_groups(cx, payer, &how, &[]);
             let best = std::cell::Cell::new(judged);
             pool_announcements_pay(&judged, life_room, any, &|cost| {
-                let left = quality_uncovered(&groups, cost);
+                let left = quality_uncovered(&groups, cost, &viewed);
                 if left.mana_value() < best.get().mana_value() { best.set(left); }
                 false // Examine every legal hybrid/Phyrexian announcement for the best pool coverage.
             });
             best.get()
-        } else { uncovered(&pool, &any.view(&judged)) };
+        } else { uncovered(&pool, &how.view(&judged)) };
         let life_payable = can_pay_life(cx, payer, life);
         // Paying is judged exactly, on what is there now: the mana abilities have had their chance by the time the payer
         // asks to pay (CR 605.3a, 601.2g-h). Only the mana abilities themselves are offered on what they could feed the rest of

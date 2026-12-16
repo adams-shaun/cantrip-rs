@@ -30,7 +30,7 @@ static COLORLESS_CREATURE: CardDef = CardDef {
 };
 
 /// Vizier of the Menagerie's rule: mana of any type for the controller's creature spells.
-fn creature_spells_any_type(q: &dyn Query, asker: &Asker, spending: &Spending) -> AnyMana {
+fn creature_spells_any_type(q: &dyn Query, asker: &Asker, spending: &SpendingAsked) -> AnyMana {
     if spending.player == asker.controller
         && spending.purpose == SpendingFor::Casting
         && spending.source.is_some_and(|source| q.chars(source).is(CardType::Creature)) {
@@ -40,7 +40,7 @@ fn creature_spells_any_type(q: &dyn Query, asker: &Asker, spending: &Spending) -
     }
 }
 /// The same, but only any color: the rule's answer is what widens, not a second rule.
-fn creature_spells_any_color(q: &dyn Query, asker: &Asker, spending: &Spending) -> AnyMana {
+fn creature_spells_any_color(q: &dyn Query, asker: &Asker, spending: &SpendingAsked) -> AnyMana {
     creature_spells_any_type(q, asker, spending).min(AnyMana::Color)
 }
 static VIZIER: CardDef = CardDef { name: "Any Type Test Vizier", spend_any_mana: &[creature_spells_any_type], ..CardDef::BLANK };

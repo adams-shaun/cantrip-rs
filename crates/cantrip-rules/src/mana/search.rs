@@ -7,6 +7,7 @@ use crate::mana::available::{
     add_available, Alternative, Available, available_judged, combinations, Filter, Gang, Join, More, Tap, TapFor, Then,
     turned, turned_into, Untold,
 };
+use crate::mana::spending::{self, Spending, Symbol};
 use crate::pay::mana::{convoked, pool_announcements_pay, symbols_paid_with_life};
 use crate::pay::window::ManaWindow;
 
@@ -107,11 +108,13 @@ impl Available {
             return self.exact(cost, Some(payment));
         }
         let cost = &self.less_taps(cost);
-        if !self.restricted.iter().any(|(r, ..)| r.may_pay(payment)) && self.snow.iter().all(|s| s.restriction.is_none()) {
+        // The restricted mana that may pay for it (CR 106.6) is counted as mana of no restriction, by its type.
+        let how = Spending::of(Some(*payment));
+        if !self.restricted.iter().any(|&(r, ..)| how.admits(Some(r))) && self.snow.iter().all(|s| s.restriction.is_none()) {
             return self.covers_left(cost);
         }
         let mut with = Available {
-            snow: self.snow.iter().filter(|s| s.restriction.is_none_or(|r| r.may_pay(payment))).map(|s| Supply { restriction: None, ..*s }).collect(),
+            snow: self.snow.iter().filter(|s| how.admits(s.restriction)).map(|s| Supply { restriction: None, ..*s }).collect(),
             fixed: self.fixed,
             flex: self.flex,
             unknown: self.unknown,
@@ -133,7 +136,7 @@ impl Available {
             more: None,
         };
         for (r, fixed, flex) in &self.restricted {
-            if r.may_pay(payment) {
+            if how.admits(Some(*r)) {
                 for m in 0..6 {
                     with.fixed[m] = with.fixed[m].saturating_add(fixed[m]);
                 }
@@ -296,11 +299,13 @@ impl Available {
         let mut reach: [u8; 64] = std::array::from_fn(|types| types as u8);
         if !filters.is_empty() {
             costed.extend(filters.iter().map(|f| f.source));
-            reach = std::array::from_fn(|types| turned_into(filters, &self.as_though, types as u8));
+            let how = Spending::as_though(self.as_though);
+            reach = std::array::from_fn(|types| turned_into(filters, &how, types as u8));
         }
         let mut search = Search {
             cost,
             payment,
+            how: Spending::of(payment.copied()),
             choices: &choices,
             counts: &[],
             gangs: self.gangs(),
@@ -464,11 +469,8 @@ impl Available {
             supply.extend(self.flex.iter().enumerate().filter(|&(_, &n)| n > 0).map(|(types, &n)| Supply { snow: false, stage: 0, types: types as u8, restriction: None, n }));
             supply.extend_from_slice(&self.snow);
             // A unit the player may spend as though it were another type pays as either (CR 609.4b).
-            if self.as_though != [0; 6] {
-                spend_as_though(&mut supply, &self.as_though);
-            }
             let mut demand = Vec::new();
-            Demand::of(cost, 1, None, &mut demand);
+            Demand::of(cost, 1, &Spending::as_though(self.as_though), &mut demand);
             supply.retain(|s| s.n > 0 && s.types != 0);
             demand.retain(|d| d.n > 0);
             return transports(&supply, &demand);
@@ -547,6 +549,8 @@ fn demand_of(cost: &ManaCost, types: usize) -> u32 {
 struct Search<'a> {
     cost: &'a ManaCost,
     payment: Option<&'a ManaPayment>,
+    /// What the cost is paid for, as restricted mana is judged by it (`Spending::admits`).
+    how: Spending,
     choices: &'a [Vec<Option<(Alternative, Option<usize>)>>],
     /// How many sources each group has: for a gang's, the most activations its choices could allow (`Available::gang_most`).
     counts: &'a [u32],
@@ -586,12 +590,12 @@ impl Search<'_> {
 
     /// Whether mana restricted to `kind` may pay for some activation a choice costs mana for.
     fn pays_activation(&self, kind: ManaRestriction) -> bool {
-        self.costed.iter().any(|p| kind.may_pay(p))
+        self.costed.iter().any(|&p| Spending::of(Some(p)).admits(Some(kind)))
     }
 
     /// Whether mana restricted to `kind` may pay the cost.
     fn may_pay(&self, kind: ManaRestriction) -> bool {
-        self.payment.is_some_and(|p| kind.may_pay(p))
+        self.how.admits(Some(kind))
     }
 
     /// How much mana `choice` could make that is one of `types` and could pay the cost: for every type, what it makes less
@@ -876,11 +880,13 @@ impl Search<'_> {
         }
         let mut supply: Vec<Supply> = base.to_vec();
         let mut demand: Vec<Demand> = Vec::new();
+        // A unit the player may spend as though it were another type pays as either, the activations' costs too (CR 609.4b).
+        let board = Spending::as_though(leaf.with.as_though);
         for (step, &i) in order.iter().enumerate() {
             let stage = if at_once { 0 } else { step as u32 + 1 };
             let (a, chosen, _) = leaf.costed[i];
             // Its cost is already as the mana that may pay for it pays it (CR 609.4b, `available_judged`).
-            Demand::of(&a.cost, if at_once { 1 } else { stage }, Some(a.source), &mut demand);
+            Demand::of(&a.cost, if at_once { 1 } else { stage }, &board.for_payment(Some(a.source)), &mut demand);
             let made = a.made(chosen);
             for m in 0..6 {
                 supply.push(Supply { snow: a.snow, stage, types: 1 << m, restriction: a.restriction, n: made[m] });
@@ -895,16 +901,13 @@ impl Search<'_> {
             }
         }
         supply.retain(|s| s.n > 0 && s.types != 0);
-        // A unit the player may spend as though it were another type pays as either, the activations' costs too (CR 609.4b).
-        if leaf.with.as_though != [0; 6] {
-            spend_as_though(&mut supply, &leaf.with.as_though);
-        }
         // What each unit may be turned into first by the abilities that do only that (`Filter`), activated whenever it is there.
-        let turned: Vec<[u8; 2]> = if self.filters.is_empty() { Vec::new() } else { supply.iter().map(|s| turned(self.filters, &self.as_though, s)).collect() };
+        let turned: Vec<[u8; 2]> =
+            if self.filters.is_empty() { Vec::new() } else { supply.iter().map(|s| turned(self.filters, &Spending::as_though(self.as_though), s)).collect() };
         // X's part that only some mana may pay (CR 107.3, 601.2h): paid in one of the shapes it could be (`x_shapes`).
         let owed = leaf.with.less_taps(self.cost);
         let pays = |shape: &ManaCost, mut demand: Vec<Demand>| {
-            Demand::of(shape, u32::MAX, self.payment.copied(), &mut demand);
+            Demand::of(shape, u32::MAX, &board.for_payment(self.payment.copied()), &mut demand);
             demand.retain(|d| d.n > 0);
             transport_flow_by(&supply, &demand, false, &|i, d| d.takes(&supply[i]) || turned.get(i).is_some_and(|&made| d.takes_turned(&supply[i], made))).is_some()
         };
@@ -926,53 +929,49 @@ pub(crate) struct Supply {
     pub(crate) n: u32,
 }
 
-/// Symbols to pay, for `Search::staged`: paid at a `stage` with mana made before it, by mana of one of `types`, for
-/// `payment` (none: unrestricted mana only), how many.
+/// Symbols to pay, for `Search::staged`: paid at a `stage` with mana made before it, by mana of one of `types` (a bit for each
+/// `Mana`; a higher bit is what pays instead of mana, `pay::mana::paid_with`) and from a snow source where `snow`, as `how`
+/// spends mana (`spending::takes`), how many.
 #[derive(Clone)]
 pub(crate) struct Demand {
     pub(crate) snow: bool,
     pub(crate) stage: u32,
     pub(crate) types: u8,
-    pub(crate) payment: Option<ManaPayment>,
+    pub(crate) how: Spending,
     pub(crate) n: u32,
 }
 
 impl Demand {
-    /// The symbols of `cost` (its X at 0): each colored one paid by its type, a hybrid one by either, the generic by any. One
-    /// demand for each type, then one for each kind of hybrid symbol (in its order, `Hybrids::kinds`), then the generic and
-    /// the snow mana.
-    pub(crate) fn of(cost: &ManaCost, stage: u32, payment: Option<ManaPayment>, out: &mut Vec<Demand>) {
-        for m in 0..6 {
-            out.push(Demand { snow: false, stage, types: 1 << m, payment, n: cost.symbols[m] });
+    /// `n` of `symbol`.
+    pub(crate) fn symbol(symbol: Symbol, n: u32, stage: u32, how: &Spending) -> Demand {
+        Demand { snow: symbol.snow(), stage, types: symbol.types(), how: *how, n }
+    }
+
+    /// The symbols of `cost`, its X's part as generic mana (judged in the shapes it could be paid in, `ManaCost::x_shapes`,
+    /// where only some mana may pay it): one demand for each type, then one for each kind of hybrid symbol (in its order,
+    /// `Hybrids::kinds`), then the generic and the snow mana.
+    pub(crate) fn of(cost: &ManaCost, stage: u32, how: &Spending, out: &mut Vec<Demand>) {
+        for m in Mana::ALL {
+            out.push(Demand::symbol(Symbol::Type(m), cost.symbols[m as usize], stage, how));
         }
         for ((a, b), n) in cost.hybrid.kinds() {
-            out.push(Demand { snow: false, stage, types: (1 << a as usize) | (1 << b as usize), payment, n });
+            out.push(Demand::symbol(Symbol::Hybrid(a, b), n, stage, how));
         }
-        out.push(Demand { snow: false, stage, types: 0b11_1111, payment, n: cost.generic });
-        out.push(Demand { snow: true, stage, types: 0b11_1111, payment, n: cost.snow });
+        out.push(Demand::symbol(Symbol::Generic, cost.generic, stage, how));
+        out.push(Demand::symbol(Symbol::Snow, cost.snow, stage, how));
     }
 
     /// Whether a unit of `supply` may pay it once turned into mana of one of the types of `made` (`turned`), which has no
-    /// restriction.
+    /// restriction. `made` already holds what that mana may be spent as though it were (`turned`): it is not widened again, as
+    /// mana spent as though it were another type is not that type (CR 609.4b).
     fn takes_turned(&self, supply: &Supply, made: [u8; 2]) -> bool {
-        supply.stage < self.stage && if self.snow { made[1] } else { made[0] | made[1] } & self.types != 0
+        supply.stage < self.stage && spending::takes(&Spending::PLAIN, if self.snow { made[1] } else { made[0] | made[1] }, true, None, self.types, false)
     }
 
     /// Whether `supply` may pay it.
+    #[inline]
     fn takes(&self, supply: &Supply) -> bool {
-        supply.stage < self.stage && (!self.snow || supply.snow) && supply.types & self.types != 0 && supply.restriction.is_none_or(|r| self.payment.is_some_and(|p| r.may_pay(&p)))
-    }
-}
-
-/// Each unit of mana of `supply` widened to the types the player may spend it as though it were (CR 609.4b, `as_though` by
-/// type, `static_rules::spend_as_though`): a unit that may be one of some types may be spent as though it were any type one
-/// of them may. Only mana is supplied here - what pays instead of mana (a creature convoking) is never widened. Off the
-/// ordinary path: asked only while such an ability is in force.
-#[cold]
-#[inline(never)]
-fn spend_as_though(supply: &mut [Supply], as_though: &[u8; 6]) {
-    for s in supply {
-        s.types = spent_as(as_though, s.types);
+        supply.stage < self.stage && spending::takes(&self.how, supply.types, supply.snow, supply.restriction, self.types, self.snow)
     }
 }
 
@@ -982,11 +981,6 @@ fn spend_as_though(supply: &mut [Supply], as_though: &[u8; 6]) {
 #[inline(never)]
 fn named_as_though(as_though: &[u8; 6], named: u8) -> u8 {
     (0..6).filter(|&m| as_though[m] & named != 0).fold(0u8, |t, m| t | 1 << m)
-}
-
-/// `types`, and every type a unit of one of them may be spent as though it were (`spend_as_though`).
-pub(crate) fn spent_as(as_though: &[u8; 6], types: u8) -> u8 {
-    (0..6).filter(|&m| types & (1 << m) != 0).fold(types, |t, m| t | as_though[m])
 }
 
 /// Whether all of `demand` can be paid from `supply`: a maximum flow from the mana to the symbols (Edmonds-Karp).
@@ -1004,7 +998,7 @@ pub(crate) fn mana_could_pay(mana: &[(Mana, u32, bool)], at_most: u32, cost: &Ma
         mana.iter().filter(|m| m.1 > 0).map(|&(m, n, snow)| Supply { snow, stage: 0, types: 1 << m as u8, restriction: None, n }).collect();
     pool_announcements_pay(cost, 0, AnyMana::No, &|cost| {
         let mut demand = Vec::new();
-        Demand::of(cost, 1, None, &mut demand);
+        Demand::of(cost, 1, &Spending::PLAIN, &mut demand);
         demand.retain(|d| d.n > 0);
         demand.iter().map(|d| u64::from(d.n)).sum::<u64>() <= u64::from(at_most) && transports(&supply, &demand)
     })

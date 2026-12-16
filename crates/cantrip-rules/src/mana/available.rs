@@ -13,7 +13,8 @@ use crate::activate::{
 use crate::cast::cost::{at_least, change_any, cost_change_sources, mana_activation_cost, phyrexian_with_life};
 use crate::cast::payable::{pay_with_grantors, spell_x_cost};
 use crate::layers;
-use crate::mana::search::{ANY_COLOR, any_types, Demand, spent_as, Supply};
+use crate::mana::search::{ANY_COLOR, any_types, Demand, Supply};
+use crate::mana::spending::{self, Spending};
 use crate::mana::yields::{effect_productions_as, producible_types};
 use crate::pay::mana::{ability_payment, restriction_from, spell_payment};
 use crate::pay::offer::{
@@ -89,7 +90,7 @@ pub(crate) fn affordable_with(cx: &Cx, a: &Available, player: PlayerId, source: 
         let any = if a.spenders.is_empty() || a.any == AnyMana::Type {
             AnyMana::No
         } else {
-            static_rules::lets_spend_any_mana(cx, &a.spenders, &Spending { player, source: Some(source), purpose: SpendingFor::Casting })
+            static_rules::lets_spend_any_mana(cx, &a.spenders, &SpendingAsked { player, source: Some(source), purpose: SpendingFor::Casting })
         };
         a.covers_here(cost, &spell_payment(cx, player, source, subtypes, x_cost), &|cost| any.max(outer).view(cost), &|| false)
     } else {
@@ -255,16 +256,16 @@ pub(super) struct Filter {
 
 /// What one unit of `supply` may be turned into by `filters`, one after another as often as it takes: the types it may then
 /// be, as mana that isn't snow and as snow mana, each spendable as though it were another type where a static ability lets it
-/// (`as_though`, CR 609.4b). Finite: each step adds a type or is the last.
-pub(super) fn turned(filters: &[Filter], as_though: &[u8; 6], supply: &Supply) -> [u8; 2] {
+/// (`how`, CR 609.4b). Finite: each step adds a type or is the last.
+pub(super) fn turned(filters: &[Filter], how: &Spending, supply: &Supply) -> [u8; 2] {
     let mut made = [0u8; 2];
     loop {
         let before = made;
         for f in filters {
-            let itself = supply.types & f.from != 0 && (!f.from_snow || supply.snow) && supply.restriction.is_none_or(|r| r.may_pay(&f.source));
+            let itself = spending::takes(&how.for_payment(Some(f.source)), supply.types, supply.snow, supply.restriction, f.from, f.from_snow);
             let again = if f.from_snow { made[1] } else { made[0] | made[1] } & f.from != 0;
             if itself || again {
-                made[usize::from(f.snow)] |= spent_as(as_though, f.types);
+                made[usize::from(f.snow)] |= how.types(f.types);
             }
         }
         if made == before {
@@ -273,12 +274,12 @@ pub(super) fn turned(filters: &[Filter], as_though: &[u8; 6], supply: &Supply) -
     }
 }
 
-/// The types a unit of which may be spent as one of `types`, as it is (`as_though`, CR 609.4b) or turned by `filters`: an upper
+/// The types a unit of which may be spent as one of `types`, as it is (`how`, CR 609.4b) or turned by `filters`: an upper
 /// bound, which asks no restriction and no snow of it.
-pub(super) fn turned_into(filters: &[Filter], as_though: &[u8; 6], types: u8) -> u8 {
+pub(super) fn turned_into(filters: &[Filter], how: &Spending, types: u8) -> u8 {
     let reaches = |m: usize| {
-        let [plain, snow] = turned(filters, as_though, &Supply { snow: true, stage: 0, types: spent_as(as_though, 1 << m), restriction: None, n: 1 });
-        (spent_as(as_though, 1 << m) | plain | snow) & types != 0
+        let [plain, snow] = turned(filters, how, &Supply { snow: true, stage: 0, types: 1 << m, restriction: None, n: 1 });
+        (how.types(1 << m) | plain | snow) & types != 0
     };
     (0..6).filter(|&m| reaches(m)).fold(0, |t, m| t | 1 << m)
 }
@@ -374,7 +375,7 @@ impl Available {
         for r in repeated {
             let Some(&Alternative { cost, source, .. }) = r.makes.first() else { continue };
             let mut asks = Vec::new();
-            Demand::of(&cost, 0, None, &mut asks);
+            Demand::of(&cost, 0, &Spending::PLAIN, &mut asks);
             asks.retain(|d| d.n > 0);
             if r.limit.is_none()
                 && let [Demand { n: 1, types, snow, .. }] = asks[..]
@@ -408,7 +409,7 @@ impl Available {
             .enumerate()
             .map(|(i, (r, asks))| {
                 let of = |types: u8| {
-                    let types = turned_into(self.filters(), &self.as_though, types);
+                    let types = turned_into(self.filters(), &Spending::as_though(self.as_though), types);
                     let others = costed.iter().enumerate().any(|(j, (by, _))| j != i && by.makes.iter().any(|a| (a.types | a.produces(None)) & types != 0));
                     self.total(if others { 63 } else { types }, |a| a.units_of(if others { 63 } else { types }))
                 };
@@ -1299,7 +1300,7 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
                 let spenders = spenders.get_or_init(|| static_rules::any_mana_spenders(cx));
                 if !spenders.is_empty() {
                     let purpose = SpendingFor::Activating(source, AbilityInstance { ability, acquisition: instance_nth(cx, id, &chars, index) });
-                    owed = static_rules::lets_spend_any_mana(cx, spenders, &Spending { player, source: Some(id), purpose }).view(&owed);
+                    owed = static_rules::lets_spend_any_mana(cx, spenders, &SpendingAsked { player, source: Some(id), purpose }).view(&owed);
                 }
             }
             let mut alternative = Alternative {

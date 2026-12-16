@@ -650,7 +650,10 @@ only in `cast/mod.rs`, where stage 2 moves the cast's tail. **Built for casting 
 
 **6. Mana** (`mana/`, `pay/mana.rs`): the relation and the defined {X}; two landings. (The one list of mana abilities is
 stage 3b's.) Any time after
-3, but not beside 4d.
+3, but not beside 4d. **6a, the relation: built (2026-12-15)**, `mana/spending.rs` (`engine-design.md`, "Which mana pays
+which symbol"); the API's question to a `spend_any_mana` rule is `SpendingAsked`, the name `Spending` being the
+relation's. Auto-pay's choices on the scenarios of every mana-restriction, "as though", any-color and defined-X card are
+unchanged, event for event.
 
 **7. The end:** what is left of `Cost`'s fields, `components`, `CostPart`'s variants (a receipt names
 the part's place) and `parts.rs` are deleted; `Asker::instance` too. `engine-design.md` is brought up to date and this

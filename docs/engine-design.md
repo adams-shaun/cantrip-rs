@@ -3794,7 +3794,7 @@ us - within the noise.
 ### Mana spent as though it were of any color
 
 "Spend mana as though it were mana of any color" (CR 609.4b) is a `CardDef::spend_any_mana` rule, which answers `AnyMana` - none, color or type (Vizier of the Menagerie's "mana of any type can be spent to cast creature spells"), the widest of the rules that apply winning - asked of a payment
-(`Spending`: the player, what it is for, and whether it is casting that spell, activating an ability of it or another
+(`SpendingAsked`: the player, what it is for, and whether it is casting that spell, activating an ability of it or another
 payment, `SpendingFor`; an activation carries its source as the activation began, `ManaPayment::Ability`, as restricted
 mana judges it, so a creature sacrificed while its ability is paid for is still the creature it was, CR 602.2a, 113.7a, and
 which of its source's abilities it is, `AbilityInstance`, with how the source has it, as the stack item and the history keep
@@ -3821,13 +3821,26 @@ One type of mana as though it were another ("You may spend white mana as though 
 another, for every payment), kept apart from `AnyMana` and the costs: a permanent with one is found with the other spenders
 (`static_rules::any_mana_spenders`), and only then is it asked (`static_rules::spend_as_though`: for each type, the others it
 may be spent as, chained by CR 609.4a), so a game without one runs as before. While one is in force for the payer, the
-advice widens each unit of mana it judges to the types it may be spent as (`Available::as_though`: the flow of `covers_with`,
-the activations of `Search::staged`, no pruning in `Search::might`), and the payment pays its pool as a flow, as it does snow
-mana (`ManaGroup::as_though`): each unit the payer may so spend is offered a second time, as though it were the other type,
+advice matches each unit of mana it judges to the symbols the types it may be spent as pay (`Available::as_though`, asked
+through the relation below by each symbol of the flow of `covers_with` and of the activations of `Search::staged`; no
+pruning in `Search::might`), and the payment pays its pool as a flow, as it does snow mana (`Spending::spends_as_though`):
+each unit the payer may so spend is offered a second time, as though it were the other type,
 wherever that pays what it would not as its own (`ActionOption::spend_as`, `Spend: W as R` in a scenario, captioned "Spend
 {W} as though it were red mana"). Spent so, the unit pays as that type and stays its own - in the pool's history, on X
 (`Event::SpentOnX`), for converge and "if {R} was spent"; whether a rule for one spell was needed counts it as able to pay
 either (`credit_reading`). It is read as each unit is spent, as `AnyMana` is (`spend_any_now`).
+
+Which mana pays which symbol is one relation, `mana::spending::pays(unit, symbol, how)` (#3334): a unit (`ManaGroup`: its
+type, snow source, restriction) pays a `Symbol` (a type, a hybrid pair, X's part only some mana may pay, the rest of the
+generic mana, {S}) where its restriction lets it pay for what is paid for (CR 106.6), it comes from a snow source if the
+symbol is {S} (CR 107.4h), and its type, or one `how` lets it be spent as though it were (CR 609.4b), is one the symbol
+asks for (CR 107.4). `how` is the payment's `Spending`, built once for it from what it pays for (judged only where the
+player has restricted mana, `payment_now`), its `AnyMana` and the "as though" types (`spend_any_now`), and again as what
+it reads may change between units. The search's flows (each `Demand` carries it), the pool's options
+(`quality_assign_options`, `assign_options`), the check of an answer (`viable_pool_assignments`), what is left uncovered
+(`uncovered_as`) and the payment ask it; a cost viewed for `AnyMana` (`Spending::view`) is matched with `Spending::viewed`,
+every symbol any unit pays being generic there. Plain mana keeps the search's count by color (`Available::fixed`, `flex`),
+built once a board; restricted mana joins it where `Spending::admits` lets it.
 
 A rule may reach only a spell's mana cost, its additional costs and cost increases still paid normally (CR 601.2f keeps
 them apart in the total): "for one spell this turn, you may spend mana as though it were mana of any type to pay that

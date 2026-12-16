@@ -15,7 +15,8 @@ use crate::cast::cost::{
 use crate::cast::payable::{deltas_by_x, pay_with, pay_with_grantors};
 use crate::layers;
 use crate::mana::available::{Available, available, available_in_public, can_afford_as};
-use crate::pay::mana::{Helpers, Paying, payment_for, spend_any_now, spending_for, stands_for};
+use crate::mana::spending::stands_for;
+use crate::pay::mana::{Helpers, Paying, payment_for, spend_any_now, spending_for};
 use crate::pay::offer::{can_pay_activation_parts, can_pay_other, ManaFeed, permanents_at_most};
 use crate::pay::parts::{life_fixed, payable_life_for};
 use crate::targets::{eligible_modes, target_candidates};
@@ -1008,10 +1009,10 @@ pub(crate) fn x_mana_as_paid(cx: &Cx, source: ObjectId, helpers: &Helpers, cost:
 /// (`spend_any_now`, a rule for the spell's mana cost, `Helpers::mana_cost_any`), as the payment's view of the cost lets it.
 pub(super) fn x_spent_as_the_text_says(cx: &Cx, player: PlayerId, spell: ObjectId, helpers: &Helpers, from: usize) -> bool {
     let types = x_mana(helpers.x_mana, || cantrip_api::words(cx.cards(), cx.s(), spell)).types;
-    let (any, as_though) = spend_any_now(cx, player, spell, helpers);
+    let how = spend_any_now(cx, player, spell, helpers);
     let on_cost = if helpers.mana_cost.x > 0 { stands_for(helpers.mana_cost_any) } else { 0 };
     cx.g.log[from.min(cx.g.log.len())..].iter().all(|r| match r.event {
-        Event::SpentOnX { on, cast: true, mana, .. } if on == spell => (1 << mana as u8 | stands_for(any) | on_cost | as_though[mana as usize]) & types != 0,
+        Event::SpentOnX { on, cast: true, mana, .. } if on == spell => (how.types(1 << mana as u8) | on_cost) & types != 0,
         _ => true,
     })
 }

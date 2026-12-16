@@ -912,14 +912,14 @@ pub fn spend_any_mana_for(cx: &Cx, player: PlayerId, source: ObjectId, purpose: 
     if spenders.is_empty() {
         return AnyMana::No;
     }
-    lets_spend_any_mana(cx, &spenders, &Spending { player, source: Some(source), purpose: purpose() })
+    lets_spend_any_mana(cx, &spenders, &SpendingAsked { player, source: Some(source), purpose: purpose() })
 }
 
 /// What `player` may spend as though it were mana of another kind for every payment, whatever it is for (CR 609.4b:
 /// Mycosynth Lattice), of the `spenders` (from `any_mana_spenders`): what the advice of what can be paid reads once
 /// (`Available`).
 pub fn spend_any_mana_always(cx: &Cx, spenders: &[(ObjectId, PlayerId, &'static CardDef, Option<Linked>)], player: PlayerId) -> AnyMana {
-    lets_spend_any_mana(cx, spenders, &Spending { player, source: None, purpose: SpendingFor::Other })
+    lets_spend_any_mana(cx, spenders, &SpendingAsked { player, source: None, purpose: SpendingFor::Other })
 }
 
 /// The permanents whose static abilities may let a player spend mana as though it were mana of another kind (CR 609.4b): found
@@ -965,7 +965,7 @@ pub fn spend_as_though(q: &dyn Query, spenders: &[(ObjectId, PlayerId, &'static 
 /// another kind (CR 609.4b): the widest any rule gives - mana of any type over any color over none. `q` is what the rule
 /// reads the payment's source through: a view of the face a card would be cast as, where its castability is judged as a
 /// face other than the card itself (CR 712.8c, 709.3a, 716.4).
-pub fn lets_spend_any_mana(q: &dyn Query, spenders: &[(ObjectId, PlayerId, &'static CardDef, Option<Linked>)], spending: &Spending) -> AnyMana {
+pub fn lets_spend_any_mana(q: &dyn Query, spenders: &[(ObjectId, PlayerId, &'static CardDef, Option<Linked>)], spending: &SpendingAsked) -> AnyMana {
     spenders
         .iter()
         .flat_map(|&(id, controller, def, by)| def.spend_any_mana.iter().map(move |rule| rule(q, &StaticAsker::new(q, id, controller, by), spending)))

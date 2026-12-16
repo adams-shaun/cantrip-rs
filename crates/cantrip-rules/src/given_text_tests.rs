@@ -1345,7 +1345,7 @@ fn every_static_rule_asked_while_an_ability_of_its_object_is_read_is_its_own_tex
         rules::enter_banned(cx, &rules::enter_bans(cx), big);
         rules::permanent_enter_banned(cx, &rules::permanent_enter_bans(cx), big);
         rules::land_play_forbidden(cx, &rules::land_play_bans(cx), YOU, land, forest);
-        let spending = Spending { player: YOU, source: Some(big), purpose: SpendingFor::Casting };
+        let spending = SpendingAsked { player: YOU, source: Some(big), purpose: SpendingFor::Casting };
         rules::lets_spend_any_mana(cx, &rules::any_mana_spenders(cx), &spending);
         // What besides mana may pay for a spell (CR 702.51a), which a cast's payment asks: no offer judges it.
         let grantors = crate::cast::payable::pay_with_grantors(cx);

@@ -532,7 +532,7 @@ asked at sorcery speed (it may be paid anyway) and owed without asking when the 
   for every planeswalker), which changes only the timing (CR 606.3). The board is searched for these only when something is cast or activated.
 - **Mana**: `PlayGrant.any_type` / `CastTerms.any_type` (mana of any type pays, {C} included, CR 609.4b);
   `PlayGrant.any_color` / `CastTerms.any_color` ("as though it were mana of any color", which pays no {C}: read which the
-  card says). A static ability that says so is `CardDef.spend_any_mana`, a function of the payment (`Spending`): "to cast
+  card says). A static ability that says so is `CardDef.spend_any_mana`, a function of the payment (`SpendingAsked`): "to cast
   planeswalker spells" (Oath of Nissa) reads `SpendingFor::Casting`, "to activate abilities of creatures you control" (Agatha's
   Soul Cauldron) the `ManaPayment` of `SpendingFor::Activating(payment, ability)`, and "to activate those abilities", the ones
   this permanent's own static ability lends it, `ability.acquisition.lent_by(asker.source)`. Mana with a restriction on

@@ -13,7 +13,7 @@ fn for_one_spell(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 
 /// "... spend mana as though it were mana of any type to pay that spell's mana cost": mana of any type, {C} included (CR
 /// 106.1b), for any spell - the rule is asked only of a spell's mana cost (`CardDef::mana_cost_spend_rules`).
-fn any_type(_: &dyn Query, _: &Asker, _: &Spending) -> AnyMana {
+fn any_type(_: &dyn Query, _: &Asker, _: &SpendingAsked) -> AnyMana {
     AnyMana::Type
 }
 

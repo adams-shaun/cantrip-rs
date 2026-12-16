@@ -23,7 +23,7 @@ fn activated_abilities_of_opposing_creatures(view: &dyn LayerQuery, source: Obje
 
 /// "You may spend mana as though it were mana of any color to activate those abilities" (CR 609.4b): the abilities this
 /// permanent's own static ability gave it - not one another effect gave it, nor another creature's.
-fn those_abilities(_: &dyn Query, asker: &Asker, spending: &Spending) -> AnyMana {
+fn those_abilities(_: &dyn Query, asker: &Asker, spending: &SpendingAsked) -> AnyMana {
     match spending.purpose {
         SpendingFor::Activating(_, ability) if spending.player == asker.controller && ability.acquisition.lent_by(asker.source) => AnyMana::Color,
         _ => AnyMana::No,

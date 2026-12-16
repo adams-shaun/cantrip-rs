@@ -17,7 +17,7 @@ fn everything(_: &dyn LayerQuery, _: ObjectId, _: ObjectId, _: &Chars) -> bool {
 /// "Players may spend mana as though it were mana of any color." (CR 609.4b): every player, for every payment - a spell, an
 /// ability, any other mana cost - and colorless mana too (the ruling). It changes no cost, and no restriction on the mana
 /// (the ruling: mana that may be spent only on artifact spells still may not pay for another spell).
-fn any_payment(_: &dyn Query, _: &Asker, _: &Spending) -> AnyMana {
+fn any_payment(_: &dyn Query, _: &Asker, _: &SpendingAsked) -> AnyMana {
     AnyMana::Color
 }
 

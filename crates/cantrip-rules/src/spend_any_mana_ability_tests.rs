@@ -40,7 +40,7 @@ fn abilities_of_opposing_creatures(q: &dyn LayerQuery, source: ObjectId, chars: 
 }
 
 /// "You may spend mana as though it were mana of any color to activate those abilities."
-fn those_abilities(_: &dyn Query, asker: &Asker, spending: &Spending) -> AnyMana {
+fn those_abilities(_: &dyn Query, asker: &Asker, spending: &SpendingAsked) -> AnyMana {
     match spending.purpose {
         SpendingFor::Activating(_, ability) if spending.player == asker.controller && ability.acquisition.lent_by(asker.source) => AnyMana::Color,
         _ => AnyMana::No,

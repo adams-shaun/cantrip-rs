@@ -997,7 +997,7 @@ fn casts_with_any_mana(cx: &Cx, a: &Available, player: PlayerId, card: ObjectId,
     if a.spenders.is_empty() || a.any == AnyMana::Type {
         return AnyMana::No;
     }
-    let spending = Spending { player, source: Some(card), purpose: SpendingFor::Casting };
+    let spending = SpendingAsked { player, source: Some(card), purpose: SpendingFor::Casting };
     match face_of(cx, card, def) {
         Some(face) => static_rules::lets_spend_any_mana(&AsFace { cx, spell: card, face }, &a.spenders, &spending),
         None => static_rules::lets_spend_any_mana(cx, &a.spenders, &spending),

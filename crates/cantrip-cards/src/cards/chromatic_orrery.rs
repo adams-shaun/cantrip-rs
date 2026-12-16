@@ -5,7 +5,7 @@ use cantrip_oracle as oracle;
 /// "You may spend mana as though it were mana of any color." (CR 609.4b): its controller, for every payment - a spell, an
 /// ability, any other mana cost - and colorless mana too. It changes no cost and no restriction on the mana, and not what mana
 /// was spent (the Mycosynth Lattice rulings, which the same words carry).
-fn controller_pays_any_color(_: &dyn Query, asker: &Asker, spending: &Spending) -> AnyMana {
+fn controller_pays_any_color(_: &dyn Query, asker: &Asker, spending: &SpendingAsked) -> AnyMana {
     if spending.player == asker.controller {
         AnyMana::Color
     } else {

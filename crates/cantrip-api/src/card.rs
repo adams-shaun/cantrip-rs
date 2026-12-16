@@ -3781,13 +3781,13 @@ pub type AttackDespiteDefenderRule = fn(&dyn Query, &Asker, ObjectId, Target) ->
 /// is for (Mycosynth Lattice's "players may spend mana as though it were mana of any color"), which the payments' advice
 /// asks once.
 #[derive(Clone, Copy, Debug)]
-pub struct Spending {
+pub struct SpendingAsked {
     pub player: PlayerId,
     pub source: Option<ObjectId>,
     pub purpose: SpendingFor,
 }
 
-/// What kind of payment a `Spending` is (CR 609.4b: "to cast ... spells", "to activate abilities of ...").
+/// What kind of payment a `SpendingAsked` is (CR 609.4b: "to cast ... spells", "to activate abilities of ...").
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SpendingFor {
     /// The total cost of casting `source`, a spell (CR 601.2h). Before it is cast, whether the card could be cast is
@@ -3815,7 +3815,7 @@ pub enum SpendingFor {
 /// Lattice's "players may ...") or "mana of any type can be spent" (`AnyMana::Type`: Vizier of the Menagerie's "to cast
 /// creature spells"); `AnyMana::No` where it does not apply. It changes how the cost may be paid, not the cost
 /// (`AnyMana::view`).
-pub type SpendAnyManaRule = fn(&dyn Query, &Asker, &Spending) -> AnyMana;
+pub type SpendAnyManaRule = fn(&dyn Query, &Asker, &SpendingAsked) -> AnyMana;
 
 /// Whether a static ability lets `player` spend a unit of the first type of mana as though it were the second, for every
 /// payment they make (CR 609.4b), given the rule's own asker: "You may spend white mana as though it were red mana" (Sunglasses

@@ -24,9 +24,10 @@ use crate::mana::available::{
 use crate::mana::search::any_types;
 use crate::mana::yields::{advised_productions, producible_types};
 use crate::pay::executor::{Bill, Deferred, pay_scheduled_costs, PaymentScope};
+use crate::mana::spending::Spending;
 use crate::pay::mana::{
     ability_payment, activation_any, as_paid_on, Helpers, Paying, payment_for, quality_groups, quality_uncovered,
-    restriction_from, spend_any_now, spendable, uncovered_as, uncovered_helps, with_as_though,
+    payment_now, restriction_from, spend_any_now, spendable, uncovered_as, uncovered_helps,
 };
 use crate::pay::offer::{
     can_pay_other_as, imposed_payable, imposed_takes, Judged, life_payable_fed, mana_ability_payable, mana_feed, ManaFeed,
@@ -889,9 +890,9 @@ pub(crate) fn mana_options_while_paying(cx: &Cx, player: PlayerId, source: Objec
     let mut options = Vec::new();
     mana_ability_options(cx, player, ManaWindow::Payment, &mut options);
     if options.iter().any(|o| o.restriction.is_some()) {
-        let payment = payment_for(cx, player, source, purpose);
+        let how = Spending::of(Some(payment_for(cx, player, source, purpose)));
         for option in &mut options {
-            option.pays_nothing = option.restriction.is_some_and(|r| !r.may_pay(&payment));
+            option.pays_nothing = option.restriction.is_some() && !how.admits(option.restriction);
         }
     }
     options
@@ -908,14 +909,14 @@ pub(crate) fn mana_options_while_paying(cx: &Cx, player: PlayerId, source: Objec
 /// paid for, the cast being reversed if it pays nothing (CR 734.1).
 #[cold]
 #[inline(never)]
-fn spent_on_what_is_owed(cx: &Cx, player: PlayerId, pool: &ManaPool, due: &ManaCost, as_though: &[u8; 6], options: &mut Vec<ActionOption>) {
-    let owed = uncovered_as(pool, due, as_though);
+fn spent_on_what_is_owed(cx: &Cx, player: PlayerId, pool: &ManaPool, due: &ManaCost, how: &Spending, options: &mut Vec<ActionOption>) {
+    let owed = uncovered_as(pool, due, how);
     let helps = |made: &[u32; 6]| {
         let mut more = *pool;
         for m in 0..6 {
             more.0[m] += made[m];
         }
-        uncovered_helps(&uncovered_as(&more, due, as_though), &owed, as_though)
+        uncovered_helps(&uncovered_as(&more, due, how), &owed, how)
     };
     // Tapped for mana, it makes what the replacement effects on its mana leave (CR 106.12b: Infernal Darkness's {B}), and what its
     // tap or its sacrifice triggers (CR 605.1b: Wild Growth's {G}) goes to the card as well.
@@ -1003,12 +1004,14 @@ pub(crate) fn mana_activation_window(cx: &mut Cx, player: PlayerId, source: Obje
         x_mana_as_paid(cx, source, helpers, &mut total);
         // Advice for what more mana could help, as the mana would be spent now (`spend_any_now`). This does not spend the pool
         // or close the window.
-        let (any, as_though) = spend_any_now(cx, player, source, helpers);
-        let due = as_paid_on(any, helpers.mana_cost_any, &helpers.mana_cost, &total);
+        let how = spend_any_now(cx, player, source, helpers);
+        let due = as_paid_on(how.any(), helpers.mana_cost_any, &helpers.mana_cost, &total);
+        // What matches the pool to the cost as it is viewed (`due`).
+        let viewed = how.viewed();
         // Mana the payer may spend as though it were another type covers what it could pay so (CR 609.4b), as a flow.
         let remaining = if helpers.no_mana { due } else if due.snow > 0 {
-            quality_uncovered(&with_as_though(quality_groups(cx, player, source, helpers.purpose, &[]), &as_though), &due)
-        } else { uncovered_as(&spendable(cx, player, source, helpers.purpose), &due, &as_though) };
+            quality_uncovered(&quality_groups(cx, player, &how, &[]), &due, &viewed)
+        } else { uncovered_as(&spendable(cx, player, &how), &due, &viewed) };
         // The window is the player's until they close it, whether or not the mana they have already covers what is owed (CR
         // 601.2g): a mana ability activated in it may change what the pool's mana pays for, or how - a source sacrificed or
         // changed, a type taken away, life gained for the life the cost asks besides (The Great Henge's, CR 601.2h, 119.4).
@@ -1023,7 +1026,7 @@ pub(crate) fn mana_activation_window(cx: &mut Cx, player: PlayerId, source: Obje
         // Playing a card with the mana of lands alone (Word of Command), only a land's mana ability some of whose mana can go to
         // what is still owed may be activated (owner ruling 2026-11-27).
         if static_rules::land_mana_only(cx, player) {
-            land_mana_options(cx, player, source, helpers, &due, &as_though, &mut options);
+            land_mana_options(cx, player, helpers, &due, &viewed, &mut options);
         }
         // A cast that must be made is given up here where no mana abilities could bring what is owed, whichever of them are
         // activated first (CR 734.1): where none does something besides adding mana (`unsure::mana_abilities_act`), what the
@@ -1060,7 +1063,7 @@ pub(crate) fn mana_activation_window(cx: &mut Cx, player: PlayerId, source: Obje
                 // A land's mana ability none of whose mana can go to what is owed may not have been activated while a card is
                 // played with the mana of lands alone (owner ruling 2026-11-27): one whose yield showed only now is an illegal
                 // activation, and the action is reversed (CR 734.1).
-                if static_rules::land_mana_only(cx, player) && land_mana_paid_nothing(cx, player, source, helpers, &due, &as_though, &remaining) {
+                if static_rules::land_mana_only(cx, player) && land_mana_paid_nothing(cx, player, source, helpers, &due, &viewed, &remaining) {
                     return Err(Stop::Cancel);
                 }
             }
@@ -1073,17 +1076,19 @@ pub(crate) fn mana_activation_window(cx: &mut Cx, player: PlayerId, source: Obje
 /// whose mana can go to what is owed (`spent_on_what_is_owed`): off the ordinary path.
 #[cold]
 #[inline(never)]
-fn land_mana_options(cx: &Cx, player: PlayerId, source: ObjectId, helpers: &Helpers, due: &ManaCost, as_though: &[u8; 6], options: &mut Vec<ActionOption>) {
-    let pool = if helpers.no_mana { ManaPool::default() } else { spendable(cx, player, source, helpers.purpose) };
-    spent_on_what_is_owed(cx, player, &pool, due, as_though, options);
+fn land_mana_options(cx: &Cx, player: PlayerId, helpers: &Helpers, due: &ManaCost, how: &Spending, options: &mut Vec<ActionOption>) {
+    let pool = if helpers.no_mana { ManaPool::default() } else { spendable(cx, player, how) };
+    spent_on_what_is_owed(cx, player, &pool, due, how, options);
 }
 
 /// Whether the land's mana ability just activated as a card is played with the mana of lands alone paid none of what was owed,
-/// `remaining` of `due` being uncovered before it (`mana_activation_window`): off the ordinary path.
+/// `remaining` of `due` being uncovered before it (`mana_activation_window`), `how` matching the pool to it then: off the ordinary
+/// path. The pool is what may pay for `source` now, its new mana's restriction judged.
 #[cold]
 #[inline(never)]
-fn land_mana_paid_nothing(cx: &Cx, player: PlayerId, source: ObjectId, helpers: &Helpers, due: &ManaCost, as_though: &[u8; 6], remaining: &ManaCost) -> bool {
-    !helpers.no_mana && due.snow == 0 && !uncovered_helps(&uncovered_as(&spendable(cx, player, source, helpers.purpose), due, as_though), remaining, as_though)
+fn land_mana_paid_nothing(cx: &Cx, player: PlayerId, source: ObjectId, helpers: &Helpers, due: &ManaCost, how: &Spending, remaining: &ManaCost) -> bool {
+    let now = how.for_payment(payment_now(cx, player, source, helpers.purpose));
+    !helpers.no_mana && due.snow == 0 && !uncovered_helps(&uncovered_as(&spendable(cx, player, &now), due, how), remaining, how)
 }
 
 /// A resolving spell or ability has `player` activate a mana ability of one of `of`, permanents on the battlefield (CR

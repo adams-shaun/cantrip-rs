@@ -14,7 +14,7 @@ fn look(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 
 /// "You may spend mana as though it were mana of any color to cast planeswalker spells." (CR 609.4b, 601.2h): the
 /// controller's own casting of a planeswalker spell - not an ability's activation, nor any other payment for one.
-fn planeswalker_spells(q: &dyn Query, asker: &Asker, spending: &Spending) -> AnyMana {
+fn planeswalker_spells(q: &dyn Query, asker: &Asker, spending: &SpendingAsked) -> AnyMana {
     if spending.player == asker.controller
         && spending.purpose == SpendingFor::Casting
         && spending.source.is_some_and(|source| q.chars(source).is(CardType::Planeswalker)) {

@@ -44,7 +44,7 @@ fn any_permanent(_: &dyn Query, _: &Asker, _: ObjectId) -> bool {
 static B_SACRIFICE: CardDef = CardDef { name: "{B} and a sacrifice", cost: mana("{B}"), additional_cost: Some(Cost::sacrifice(1, any_permanent)), ..SORCERY };
 static TWOBRID: CardDef = CardDef { name: "{2/B}", cost: mana("{2/B}"), ..SORCERY };
 /// Mycosynth Lattice's "Players may spend mana as though it were mana of any color".
-fn any_color(_: &dyn Query, _: &Asker, _: &Spending) -> AnyMana {
+fn any_color(_: &dyn Query, _: &Asker, _: &SpendingAsked) -> AnyMana {
     AnyMana::Color
 }
 static ANY_COLOR: CardDef = CardDef { name: "Symbol Life Test Any Color", spend_any_mana: &[any_color], ..LAND };
