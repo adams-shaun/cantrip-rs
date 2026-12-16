@@ -8,7 +8,7 @@ use cantrip_oracle as oracle;
 /// Dragon permanent you control or a Dragon card revealed from your hand is made as the ability resolves, and the Treasure
 /// follows only if one was beheld (nothing is asked, and no Treasure made, with no Dragon to behold).
 fn behold_a_dragon(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if behold::on_resolution(g, item.controller, item.object, behold::dragon, "Dragon")? {
+    if behold::on_resolution(g, item, behold::dragon, "Dragon")? {
         tokens::create_treasure(g, item.controller)?;
     }
     Ok(())

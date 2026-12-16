@@ -1423,10 +1423,9 @@ impl<'a> TriggerStatics<'a> {
     /// Whether a static ability stops this ability triggering on this event.
     pub(crate) fn stop(&mut self, cx: &Cx, event: &Event, triggering: &Triggering) -> bool {
         self.sources(cx, triggering).iter().any(|&id| {
-            let obj = cx.s().obj(id);
             cx.cards().texts_linked(cx.s(), id).any(|(c, by)| {
-                let asker = StaticAsker::new(cx, id, obj.controller, by);
-                cx.card(c).trigger_rules.iter().any(|rule| rule(cx, &asker, event, triggering))
+                let t = crate::static_rules::RuleText::of(cx, id, c, by);
+                t.def.trigger_rules.iter().enumerate().any(|(k, rule)| rule(cx, &t.asker(cx, RuleList::TriggerRules, k), event, triggering))
             })
         })
     }
@@ -1435,11 +1434,11 @@ impl<'a> TriggerStatics<'a> {
     /// more for each, added to `again` unless already there.
     pub(crate) fn additional(&mut self, cx: &Cx, event: &Event, triggering: &Triggering, again: &mut Again) {
         for &id in self.sources(cx, triggering) {
-            let obj = cx.s().obj(id);
             // Numbered across the definitions it has rules from (CR 702.140e), each rule its own, asked as its own card's.
-            let rules = cx.cards().texts_linked(cx.s(), id).flat_map(|(c, by)| cx.card(c).additional_triggers.iter().map(move |r| (r, by)));
-            for (n, (rule, by)) in rules.enumerate() {
-                let asker = StaticAsker::new(cx, id, obj.controller, by);
+            let rules = cx.cards().texts_linked(cx.s(), id)
+                .flat_map(|(c, by)| cx.card(c).additional_triggers.iter().enumerate().map(move |(k, r)| (r, c, k, by)));
+            for (n, (rule, c, k, by)) in rules.enumerate() {
+                let asker = crate::static_rules::RuleText::of(cx, id, c, by).asker(cx, RuleList::AdditionalTriggers, k);
                 if rule(cx, &asker, event, triggering) && !again.contains(&AdditionalTrigger::Static(id, n as u8)) {
                     again.push(AdditionalTrigger::Static(id, n as u8));
                 }
@@ -1464,7 +1463,8 @@ impl<'a> TriggerStatics<'a> {
                 let given = chars.abilities.iter().enumerate().filter_map(|(slot, a)| a.filter(|a| a.is_delayed()).map(|a| (slot, a)));
                 for (n, (slot, ability)) in given.enumerate() {
                     if let AbilityDef::TriggersAgain(given) = cx.cards().ability(ability) {
-                        let asker = StaticAsker::new(cx, id, controller, None);
+                        let instance = AbilityInstance { ability, acquisition: layers::instance(cx.cards(), cx.s(), &cx.g.log, id, &chars, slot) };
+                        let asker = StaticAsker::of(cx, Asker::ability(id, controller, instance, None));
                         let key = AdditionalTrigger::Static(id, GIVEN + n as u8);
                         // In the words of the text that gave it (CR 612.3), as it was before the event for an ability that looks back.
                         let text = match then {

@@ -21,11 +21,6 @@ pub(crate) struct StaticAsker<'a> {
 
 impl<'a> StaticAsker<'a> {
     #[inline]
-    pub(crate) fn new(q: &'a dyn Query, source: ObjectId, controller: PlayerId, by: Option<Linked>) -> StaticAsker<'a> {
-        StaticAsker::of(q, Asker { instance: None, source, controller, by, spell: false })
-    }
-
-    #[inline]
     pub(crate) fn of(q: &'a dyn Query, asker: Asker) -> StaticAsker<'a> {
         StaticAsker { asker, _own_text: q.others_text() }
     }
@@ -40,11 +35,41 @@ impl std::ops::Deref for StaticAsker<'_> {
     }
 }
 
+/// One text of an object with rules of some kinds beside its abilities (`sources`): the object, the player who controls it,
+/// the card the text is and its definition, and the link it is asked with (`CardTable::texts_linked`).
+#[derive(Clone, Copy)]
+pub struct RuleText {
+    pub id: ObjectId,
+    pub controller: PlayerId,
+    pub card: CardId,
+    pub def: &'static CardDef,
+    pub by: Option<Linked>,
+}
+
+impl RuleText {
+    /// The text `card` of `id`, with the link it is asked with.
+    pub(crate) fn of(q: &dyn Query, id: ObjectId, card: CardId, by: Option<Linked>) -> RuleText {
+        RuleText { id, controller: q.state().obj(id).controller, card, def: q.card(card), by }
+    }
+
+    /// Who asks the `k`th rule of `kind` this text lists: that static ability of the object, by its place in the text
+    /// (`Asker::rule`).
+    #[inline]
+    pub(crate) fn asker<'a>(&self, q: &'a dyn Query, kind: RuleList, k: usize) -> StaticAsker<'a> {
+        StaticAsker::of(q, self.plain_asker(q, kind, k))
+    }
+
+    /// `asker`, for a list of who is asked later (`attack_restrictors`), each asked `StaticAsker::of` then.
+    pub(crate) fn plain_asker(&self, q: &dyn Query, kind: RuleList, k: usize) -> Asker {
+        Asker::rule(q.card_table(), q.state(), self.id, self.controller, self.by, self.card, kind, k)
+    }
+}
+
 /// The permanents with a static ability of one of these kinds (`RuleList`), with the player who controls each, once for each
 /// definition it has one in: a merged permanent has its other components' (CR 702.140e, `CardTable::texts`). In battlefield
 /// order, from the permanents the layers' sources for the position list as having such texts (`layers::rule_sources`) - the
 /// ones a walk of the battlefield would find them on - each judged as it is asked (`source_texts`: abilities lost).
-fn sources<'a>(cx: &'a Cx, kinds: &[RuleList]) -> impl Iterator<Item = (ObjectId, PlayerId, &'static CardDef, Option<Linked>)> + 'a {
+fn sources<'a>(cx: &'a Cx, kinds: &[RuleList]) -> impl Iterator<Item = RuleText> + 'a {
     sources_where(cx, kinds, |_| true)
 }
 
@@ -53,7 +78,7 @@ fn sources_where<'a>(
     cx: &'a Cx,
     kinds: &[RuleList],
     also: impl Fn(&CardDef) -> bool + Copy + 'a,
-) -> impl Iterator<Item = (ObjectId, PlayerId, &'static CardDef, Option<Linked>)> + 'a {
+) -> impl Iterator<Item = RuleText> + 'a {
     let kinds = RuleList::set(kinds);
     let has = move |c: CardId| cx.cards().rule_lists[c.0 as usize] & kinds != 0 && also(cx.card(c));
     crate::layers::rule_sources(cx.cards(), cx.s(), kinds, false).into_iter().flat_map(move |id| source_texts(cx, id, has))
@@ -65,7 +90,7 @@ fn source_texts<'a>(
     cx: &'a Cx,
     id: ObjectId,
     has: impl Fn(CardId) -> bool + Copy + 'a,
-) -> impl Iterator<Item = (ObjectId, PlayerId, &'static CardDef, Option<Linked>)> + 'a {
+) -> impl Iterator<Item = RuleText> + 'a {
     let obj = cx.s().obj(id);
     // A permanent that has lost all its abilities has none of these rules (CR 613.1f).
     let lost = std::cell::OnceCell::new();
@@ -73,7 +98,7 @@ fn source_texts<'a>(
     cx.cards()
         .texts_linked(cx.s(), id)
         .filter(move |&(c, _)| has(c) && !*lost.get_or_init(|| cx.lost_all_abilities(id)))
-        .map(move |(c, by)| (id, obj.controller, cx.card(c), by))
+        .map(move |(c, by)| RuleText { id, controller: obj.controller, card: c, def: cx.card(c), by })
 }
 
 /// How many times the ability `ability` of the object `id` may be activated within the span of its "only once" or "only once
@@ -82,9 +107,9 @@ fn source_texts<'a>(
 /// battlefield that have not lost their abilities are asked (CR 613.1f).
 pub fn activations_allowed(cx: &Cx, id: ObjectId, ability: &ActivatedDef) -> u32 {
     let (mut allowed, mut additional) = (1, 0);
-    for (source, controller, def, by) in sources_where(cx, &[RuleList::ActivationAllowances], |d| d.activation_allowances.iter().any(|a| a.abilities.includes(ability))) {
-        let asker = StaticAsker::new(cx, source, controller, by);
-        for allowance in def.activation_allowances.iter().filter(|a| a.abilities.includes(ability) && (a.applies)(cx, &asker, id)) {
+    for t in sources_where(cx, &[RuleList::ActivationAllowances], |d| d.activation_allowances.iter().any(|a| a.abilities.includes(ability))) {
+        let applies = |(k, a): &(usize, &ActivationAllowance)| a.abilities.includes(ability) && (a.applies)(cx, &t.asker(cx, RuleList::ActivationAllowances, *k), id);
+        for (_, allowance) in t.def.activation_allowances.iter().enumerate().filter(applies) {
             match allowance.times {
                 ActivationTimes::Additional(n) => additional += u32::from(n),
                 ActivationTimes::RatherThanOnce(n) => allowed = allowed.max(u32::from(n)),
@@ -102,7 +127,7 @@ pub fn activations_allowed(cx: &Cx, id: ObjectId, ability: &ActivatedDef) -> u32
 /// ability that uses the stack is while its costs are paid (CR 602.2a), or a mana ability under way, which never goes there
 /// (CR 605.3a; Loot, the Pathfinder's, `Frame::mana_abilities`).
 pub fn exhaust_as_though_unactivated(cx: &Cx, player: PlayerId) -> bool {
-    if cx.s().turn.active != player || !sources(cx, &[RuleList::ExhaustAsThoughUnactivated]).any(|(_, controller, _, _)| controller == player) {
+    if cx.s().turn.active != player || !sources(cx, &[RuleList::ExhaustAsThoughUnactivated]).any(|t| t.controller == player) {
         return false;
     }
     let exhaust = |ability: AbilityRef| matches!(cx.cards().ability(ability), AbilityDef::Activated(a) if a.exhaust);
@@ -121,10 +146,10 @@ pub fn exhaust_as_though_unactivated(cx: &Cx, player: PlayerId) -> bool {
 /// indexed by `Mana`. Empty while no permanent with its abilities has one and no such effect lasts (CR 613.1f).
 pub fn mana_kept(cx: &Cx) -> Vec<(PlayerId, [bool; 6])> {
     let mut keeps: Vec<(PlayerId, Mana)> = Vec::new();
-    for (id, controller, def, by) in sources(cx, &[RuleList::ManaKept]) {
-        let asker = StaticAsker::new(cx, id, controller, by);
+    for t in sources(cx, &[RuleList::ManaKept]) {
+        let kept = |player, mana| t.def.mana_kept.iter().enumerate().any(|(k, rule)| rule(cx, &t.asker(cx, RuleList::ManaKept, k), player, mana));
         for player in cx.s().seats() {
-            keeps.extend(Mana::ALL.into_iter().filter(|&mana| def.mana_kept.iter().any(|rule| rule(cx, &asker, player, mana))).map(|mana| (player, mana)));
+            keeps.extend(Mana::ALL.into_iter().filter(|&mana| kept(player, mana)).map(|mana| (player, mana)));
         }
     }
     keeps.extend(cx.s().effects.iter().filter_map(|e| match e.kind {
@@ -151,12 +176,11 @@ pub fn mana_kept(cx: &Cx) -> Vec<(PlayerId, [bool; 6])> {
 /// abilities has one (CR 613.1f).
 pub fn mana_lost_becomes(cx: &Cx) -> Vec<(PlayerId, Mana, ObjectId)> {
     let mut becomes: Vec<(PlayerId, Mana, ObjectId)> = Vec::new();
-    for (id, controller, def, by) in sources(cx, &[RuleList::ManaLostBecomes]) {
-        let asker = StaticAsker::new(cx, id, controller, by);
+    for t in sources(cx, &[RuleList::ManaLostBecomes]) {
         for player in cx.s().seats() {
-            for mana in def.mana_lost_becomes.iter().filter_map(|rule| rule(cx, &asker, player)) {
+            for mana in t.def.mana_lost_becomes.iter().enumerate().filter_map(|(k, rule)| rule(cx, &t.asker(cx, RuleList::ManaLostBecomes, k), player)) {
                 if !becomes.iter().any(|&(p, m, _)| p == player && m == mana) {
-                    becomes.push((player, mana, id));
+                    becomes.push((player, mana, t.id));
                 }
             }
         }
@@ -369,10 +393,9 @@ pub fn cast_barred(cx: &Cx, player: PlayerId) -> CastBarred {
             }
         }
     }
-    for (id, controller, def, by) in sources(cx, &[RuleList::CastRules]) {
-        let asker = StaticAsker::new(cx, id, controller, by);
+    for t in sources(cx, &[RuleList::CastRules]) {
         for zone in cast_from_zones(cx.s()) {
-            if !barred.contains(zone) && def.cast_rules.iter().any(|rule| !rule(cx, &asker, player, zone)) {
+            if !barred.contains(zone) && t.def.cast_rules.iter().enumerate().any(|(k, rule)| !rule(cx, &t.asker(cx, RuleList::CastRules, k), player, zone)) {
                 barred.add(zone);
             }
         }
@@ -386,7 +409,7 @@ pub fn cast_barred(cx: &Cx, player: PlayerId) -> CastBarred {
 /// they control a legendary creature or a legendary planeswalker (CR 205.4e), which forbids nothing to a player who does.
 /// Empty, so unallocated, in a game where the player controls a legend and nothing else forbids.
 pub struct SpellBans {
-    forbidders: Vec<(ObjectId, PlayerId, &'static CardDef, Option<Linked>)>,
+    forbidders: Vec<RuleText>,
     /// The player controls no legendary creature and no legendary planeswalker (CR 205.4e).
     legendless: bool,
     /// A static ability that functions outside the battlefield exists (`layers::statics_everywhere`), so that a spell may be
@@ -430,35 +453,35 @@ pub fn legendary_instant_or_sorcery(chars: &Chars) -> bool {
 /// face it would be cast as (CR 601.3e), or the spell on the stack once its proposal is complete (CR 601.6).
 pub fn spell_forbidden(q: &dyn Query, bans: &SpellBans, player: PlayerId, spell: ObjectId) -> bool {
     (bans.legendless && legendary_instant_or_sorcery(&q.chars(spell)))
-        || bans.forbidders.iter().any(|&(id, controller, def, by)| def.spell_rules.iter().any(|rule| !rule(q, &StaticAsker::new(q, id, controller, by), player, spell)))
+        || bans.forbidders.iter().any(|t| t.def.spell_rules.iter().enumerate().any(|(k, rule)| !rule(q, &t.asker(q, RuleList::SpellRules, k), player, spell)))
 }
 
 /// The permanents on the battlefield with a static ability that keeps cards in some zones from entering the battlefield
 /// (`CardDef::enter_rules`, CR 101.2), with their controllers: empty, so unallocated, in nearly every game.
-pub fn enter_bans(cx: &Cx) -> Vec<(ObjectId, PlayerId, &'static CardDef, Option<Linked>)> {
+pub fn enter_bans(cx: &Cx) -> Vec<RuleText> {
     sources(cx, &[RuleList::EnterRules]).collect()
 }
 
 /// Whether one of `bans` (`enter_bans`) keeps `card` from being put onto the battlefield from where it is (CR 101.2): the card
 /// judged as it exists there (`EnterRule`). A permanent spell resolving is put there from the stack, which no such ability
 /// names, so it is not asked.
-pub fn enter_banned(q: &dyn Query, bans: &[(ObjectId, PlayerId, &'static CardDef, Option<Linked>)], card: ObjectId) -> bool {
+pub fn enter_banned(q: &dyn Query, bans: &[RuleText], card: ObjectId) -> bool {
     !q.obj(card).zone.is(ZoneKind::Stack)
-        && bans.iter().any(|&(id, controller, def, by)| def.enter_rules.iter().any(|rule| !rule(q, &StaticAsker::new(q, id, controller, by), card)))
+        && bans.iter().any(|t| t.def.enter_rules.iter().enumerate().any(|(k, rule)| !rule(q, &t.asker(q, RuleList::EnterRules, k), card)))
 }
 
 /// The permanents on the battlefield with a static ability that keeps some permanents from entering the battlefield, judged as
 /// they would exist there (`CardDef::permanent_enter_rules`, CR 101.2, 614.17d), with their controllers: empty, so
 /// unallocated, in nearly every game.
-pub fn permanent_enter_bans(cx: &Cx) -> Vec<(ObjectId, PlayerId, &'static CardDef, Option<Linked>)> {
+pub fn permanent_enter_bans(cx: &Cx) -> Vec<RuleText> {
     sources(cx, &[RuleList::PermanentEnterRules]).collect()
 }
 
 /// Whether one of `bans` (`permanent_enter_bans`) keeps `permanent` from entering the battlefield (CR 101.2, 614.17d), read
 /// through `q` - which answers of it as it would exist there (`ops::entry_forbidden`).
-pub fn permanent_enter_banned(q: &dyn Query, bans: &[(ObjectId, PlayerId, &'static CardDef, Option<Linked>)], permanent: ObjectId) -> bool {
-    bans.iter().any(|&(id, controller, def, by)| {
-        def.permanent_enter_rules.iter().any(|rule| !rule(q, &StaticAsker::new(q, id, controller, by), permanent))
+pub fn permanent_enter_banned(q: &dyn Query, bans: &[RuleText], permanent: ObjectId) -> bool {
+    bans.iter().any(|t| {
+        t.def.permanent_enter_rules.iter().enumerate().any(|(k, rule)| !rule(q, &t.asker(q, RuleList::PermanentEnterRules, k), permanent))
     })
 }
 
@@ -466,16 +489,16 @@ pub fn permanent_enter_banned(q: &dyn Query, bans: &[(ObjectId, PlayerId, &'stat
 /// from entering the battlefield from where they are (`CardDef::enter_rules`, as playing a land puts it there, CR 305.1) or
 /// one that forbids playing some lands (`CardDef::land_play_rules`, CR 101.2), with their controllers. One look at the
 /// battlefield for both, made only where a land could be played; empty, so unallocated, in nearly every game.
-pub fn land_play_bans(cx: &Cx) -> Vec<(ObjectId, PlayerId, &'static CardDef, Option<Linked>)> {
+pub fn land_play_bans(cx: &Cx) -> Vec<RuleText> {
     sources(cx, &[RuleList::EnterRules, RuleList::LandPlayRules]).collect()
 }
 
 /// Whether one of `bans` (`land_play_bans`) forbids `player` to play `land`, where it is now, as `face` (`LandPlayRule`, CR
 /// 101.2, 305.1, 712.9). A restriction takes precedence over whatever allows the play (CR 101.2). Whether the land could
 /// enter the battlefield from there is `enter_banned`'s, over the same list.
-pub fn land_play_forbidden(q: &dyn Query, bans: &[(ObjectId, PlayerId, &'static CardDef, Option<Linked>)], player: PlayerId, land: ObjectId, face: CardId) -> bool {
-    bans.iter().any(|&(id, controller, def, by)| {
-        def.land_play_rules.iter().any(|rule| !rule(q, &StaticAsker::new(q, id, controller, by), player, land, face))
+pub fn land_play_forbidden(q: &dyn Query, bans: &[RuleText], player: PlayerId, land: ObjectId, face: CardId) -> bool {
+    bans.iter().any(|t| {
+        t.def.land_play_rules.iter().enumerate().any(|(k, rule)| !rule(q, &t.asker(q, RuleList::LandPlayRules, k), player, land, face))
     })
 }
 
@@ -489,7 +512,7 @@ pub fn cant_enter(cx: &Cx, card: ObjectId) -> bool {
 /// The objects with a static ability about damage, as `sources` gives them: the permanents with one, and the instant and
 /// sorcery spells with one, whose abilities function on the stack (CR 113.6) - Lava Burst's "if Lava Burst would deal damage
 /// to a creature, that damage can't be prevented".
-fn damage_sources<'a>(cx: &'a Cx, kinds: &[RuleList]) -> impl Iterator<Item = (ObjectId, PlayerId, &'static CardDef, Option<Linked>)> + 'a {
+fn damage_sources<'a>(cx: &'a Cx, kinds: &[RuleList]) -> impl Iterator<Item = RuleText> + 'a {
     let set = RuleList::set(kinds);
     let has = move |c: CardId| cx.cards().rule_lists[c.0 as usize] & set != 0;
     let spells = cx.s().zone(Zone::STACK).iter().copied().filter(move |&id| {
@@ -504,9 +527,8 @@ fn damage_sources<'a>(cx: &'a Cx, kinds: &[RuleList]) -> impl Iterator<Item = (O
 /// Whether a static ability, or a resolved rule about a set that takes the recipient in (CR 611.2c,
 /// `LastingRuleKind::DamageCantBePrevented`), makes the damage `source` is about to deal to `target` unpreventable (CR 615.12).
 pub fn damage_cant_be_prevented(cx: &Cx, source: ObjectId, target: Target, combat: bool) -> bool {
-    damage_sources(cx, &[RuleList::UnpreventableDamage]).any(|(id, controller, def, by)| {
-        let asker = StaticAsker::new(cx, id, controller, by);
-        def.unpreventable_damage.iter().any(|rule| rule(cx, &asker, source, target, combat))
+    damage_sources(cx, &[RuleList::UnpreventableDamage]).any(|t| {
+        t.def.unpreventable_damage.iter().enumerate().any(|(k, rule)| rule(cx, &t.asker(cx, RuleList::UnpreventableDamage, k), source, target, combat))
     }) || resolved_rule_on_recipient(cx, target, LastingRuleKind::DamageCantBePrevented)
 }
 
@@ -515,9 +537,8 @@ pub fn damage_cant_be_prevented(cx: &Cx, source: ObjectId, target: Target, comba
 /// to another permanent or player (`CardDef::unredirectable_damage`): no redirection effect applies to it (CR 614.9). Asked
 /// only as one would.
 pub fn damage_cant_be_redirected(cx: &Cx, source: ObjectId, target: Target, combat: bool) -> bool {
-    damage_sources(cx, &[RuleList::UnredirectableDamage]).any(|(id, controller, def, by)| {
-        let asker = StaticAsker::new(cx, id, controller, by);
-        def.unredirectable_damage.iter().any(|rule| rule(cx, &asker, source, target, combat))
+    damage_sources(cx, &[RuleList::UnredirectableDamage]).any(|t| {
+        t.def.unredirectable_damage.iter().enumerate().any(|(k, rule)| rule(cx, &t.asker(cx, RuleList::UnredirectableDamage, k), source, target, combat))
     }) || resolved_rule_on_recipient(cx, target, LastingRuleKind::DamageCantBeRedirected)
 }
 
@@ -531,9 +552,8 @@ fn resolved_rule_on_recipient(cx: &Cx, target: Target, rule: LastingRuleKind) ->
 /// 701.6a, `CardDef::uncounterable_abilities`). Asked only as an effect would counter an ability, which is rare, so the
 /// battlefield is searched then.
 pub fn ability_cant_be_countered(cx: &Cx, item: &StackItem) -> bool {
-    sources(cx, &[RuleList::UncounterableAbilities]).any(|(id, controller, def, by)| {
-        let asker = StaticAsker::new(cx, id, controller, by);
-        def.uncounterable_abilities.iter().any(|rule| rule(cx, &asker, item))
+    sources(cx, &[RuleList::UncounterableAbilities]).any(|t| {
+        t.def.uncounterable_abilities.iter().enumerate().any(|(k, rule)| rule(cx, &t.asker(cx, RuleList::UncounterableAbilities, k), item))
     })
 }
 
@@ -541,7 +561,7 @@ pub fn ability_cant_be_countered(cx: &Cx, item: &StackItem) -> bool {
 /// permanent on the battlefield says so of (`CardDef::damage_stays`), while that permanent has its abilities (CR 613.1f).
 /// Asked only in a cleanup step with damage marked, so the battlefield is searched then.
 pub fn damage_stays(cx: &Cx, damaged: &[ObjectId]) -> Vec<ObjectId> {
-    let rules: Vec<(ObjectId, PlayerId, &'static CardDef, Option<Linked>)> = sources(cx, &[RuleList::DamageStays]).collect();
+    let rules: Vec<RuleText> = sources(cx, &[RuleList::DamageStays]).collect();
     if rules.is_empty() {
         return Vec::new();
     }
@@ -549,10 +569,7 @@ pub fn damage_stays(cx: &Cx, damaged: &[ObjectId]) -> Vec<ObjectId> {
         .iter()
         .copied()
         .filter(|&object| {
-            rules.iter().any(|&(id, controller, def, by)| {
-                let asker = StaticAsker::new(cx, id, controller, by);
-                def.damage_stays.iter().any(|rule| rule(cx, &asker, object))
-            })
+            rules.iter().any(|t| t.def.damage_stays.iter().enumerate().any(|(k, rule)| rule(cx, &t.asker(cx, RuleList::DamageStays, k), object)))
         })
         .collect()
 }
@@ -562,9 +579,8 @@ pub fn damage_stays(cx: &Cx, damaged: &[ObjectId]) -> Vec<ObjectId> {
 /// that permanent has its abilities (CR 613.1f). Asked only of a planeswalker with no loyalty, so the battlefield is
 /// searched then.
 pub fn zero_loyalty_stays(cx: &Cx, planeswalker: ObjectId) -> bool {
-    sources(cx, &[RuleList::ZeroLoyaltyStays]).any(|(id, controller, def, by)| {
-        let asker = StaticAsker::new(cx, id, controller, by);
-        def.zero_loyalty_stays.iter().any(|rule| rule(cx, &asker, planeswalker))
+    sources(cx, &[RuleList::ZeroLoyaltyStays]).any(|t| {
+        t.def.zero_loyalty_stays.iter().enumerate().any(|(k, rule)| rule(cx, &t.asker(cx, RuleList::ZeroLoyaltyStays, k), planeswalker))
     })
 }
 
@@ -573,7 +589,7 @@ pub fn zero_loyalty_stays(cx: &Cx, planeswalker: ObjectId) -> bool {
 /// it (`CardDef::attack_limits`), with no entry for a target nothing caps. Asked as attackers are declared, only of the
 /// players, planeswalkers and battles that may be attacked then.
 pub fn attack_limits(cx: &Cx, targets: &[Target]) -> Vec<(Target, u32)> {
-    let rules: Vec<(ObjectId, PlayerId, &'static CardDef, Option<Linked>)> = sources(cx, &[RuleList::AttackLimits]).collect();
+    let rules: Vec<RuleText> = sources(cx, &[RuleList::AttackLimits]).collect();
     if rules.is_empty() {
         return Vec::new();
     }
@@ -581,10 +597,9 @@ pub fn attack_limits(cx: &Cx, targets: &[Target]) -> Vec<(Target, u32)> {
         .iter()
         .filter_map(|&target| {
             let mut limit = None;
-            for &(id, controller, def, by) in &rules {
-                let asker = StaticAsker::new(cx, id, controller, by);
-                for rule in def.attack_limits {
-                    if let Some(n) = rule(cx, &asker, target) {
+            for t in &rules {
+                for (k, rule) in t.def.attack_limits.iter().enumerate() {
+                    if let Some(n) = rule(cx, &t.asker(cx, RuleList::AttackLimits, k), target) {
                         limit = Some(limit.map_or(n, |most: u32| most.min(n)));
                     }
                 }
@@ -599,9 +614,8 @@ pub fn attack_limits(cx: &Cx, targets: &[Target]) -> Vec<(Target, u32)> {
 /// rule applies the next time state-based actions are checked (Mirror Gallery's ruling). Asked only of a legendary
 /// permanent, so the battlefield is searched then.
 pub fn legend_rule_exempt(cx: &Cx, legend: ObjectId) -> bool {
-    sources(cx, &[RuleList::LegendRuleExempt]).any(|(id, controller, def, by)| {
-        let asker = StaticAsker::new(cx, id, controller, by);
-        def.legend_rule_exempt.iter().any(|rule| rule(cx, &asker, legend))
+    sources(cx, &[RuleList::LegendRuleExempt]).any(|t| {
+        t.def.legend_rule_exempt.iter().enumerate().any(|(k, rule)| rule(cx, &t.asker(cx, RuleList::LegendRuleExempt, k), legend))
     })
 }
 
@@ -615,11 +629,9 @@ pub fn cant_gain_life(q: &dyn Query, cards: &'static CardTable, player: PlayerId
         return true;
     }
     s.battlefield().iter().any(|&id| {
-        let obj = s.obj(id);
-        cards.texts_linked(s, id).map(|(c, by)| (cards.get(c), by)).any(|(def, by)| {
-            !def.cant_gain_life.is_empty() && !q.lost_all_abilities(id) && {
-                let asker = StaticAsker::new(q, id, obj.controller, by);
-                def.cant_gain_life.iter().any(|rule| rule(q, &asker, player))
+        cards.texts_linked(s, id).map(|(c, by)| RuleText::of(q, id, c, by)).any(|t| {
+            !t.def.cant_gain_life.is_empty() && !q.lost_all_abilities(id) && {
+                t.def.cant_gain_life.iter().enumerate().any(|(k, rule)| rule(q, &t.asker(q, RuleList::CantGainLife, k), player))
             }
         })
     })
@@ -664,11 +676,9 @@ pub fn may_attack_despite_defender(q: &dyn Query, cards: &'static CardTable, cre
         return true;
     }
     s.battlefield().iter().any(|&id| {
-        let obj = s.obj(id);
-        cards.texts_linked(s, id).map(|(c, by)| (cards.get(c), by)).any(|(def, by)| {
-            !def.attacks_despite_defender.is_empty() && !q.lost_all_abilities(id) && {
-                let asker = StaticAsker::new(q, id, obj.controller, by);
-                def.attacks_despite_defender.iter().any(|rule| rule(q, &asker, creature, defender))
+        cards.texts_linked(s, id).map(|(c, by)| RuleText::of(q, id, c, by)).any(|t| {
+            !t.def.attacks_despite_defender.is_empty() && !q.lost_all_abilities(id) && {
+                t.def.attacks_despite_defender.iter().enumerate().any(|(k, rule)| rule(q, &t.asker(q, RuleList::AttacksDespiteDefender, k), creature, defender))
             }
         })
     })
@@ -677,9 +687,8 @@ pub fn may_attack_despite_defender(q: &dyn Query, cards: &'static CardTable, cre
 /// Live sources of attack-only summoning-sickness exceptions (CR 302.6, 609.4).
 /// Asked lazily only when an otherwise eligible creature is summoning sick.
 /// Empty sources allocate nothing and read no extra characteristics.
-pub(crate) fn attack_haste_sources(cx: &Cx) -> Vec<(Asker, &'static CardDef)> {
-    sources(cx, &[RuleList::AttacksAsThoughHaste])
-        .map(|(source, controller, def, by)| (Asker { source, controller, by, spell: false, instance: None }, def)).collect()
+pub(crate) fn attack_haste_sources(cx: &Cx) -> Vec<RuleText> {
+    sources(cx, &[RuleList::AttacksAsThoughHaste]).collect()
 }
 
 /// A rule a resolved spell or ability made that attacking a player costs mana (CR 508.1d, 508.1h, 611.2c;
@@ -687,6 +696,9 @@ pub(crate) fn attack_haste_sources(cx: &Cx) -> Vec<(Asker, &'static CardDef)> {
 /// creature, and the set of creatures it takes in.
 struct LastingAttackCost<'a> {
     effect: &'a ContinuousEffect,
+    /// The card whose `lasting_rules` hold the rule, and which of them it is.
+    card: CardId,
+    index: u8,
     player: PlayerId,
     cost: ManaCost,
     applies: OpenSet,
@@ -698,8 +710,13 @@ impl LastingAttackCost<'_> {
     fn taxes(&self, q: &dyn Query, attacker: ObjectId, target: Target) -> bool {
         target == Target::Player(self.player) && {
             let reads = WithWords::effect(q, self.effect);
-            (self.applies)(&reads, &Asker::new(self.effect.source, self.effect.controller), Target::Player(self.player), attacker)
+            (self.applies)(&reads, &self.asker(q), Target::Player(self.player), attacker)
         }
+    }
+
+    /// Who asks it: the rule its card lists (`lasting_asker`).
+    fn asker(&self, q: &dyn Query) -> Asker {
+        lasting_asker(q, self.effect, RuleList::LastingRules, self.card, usize::from(self.index))
     }
 }
 
@@ -712,7 +729,7 @@ fn lasting_attack_costs<'a>(q: &'a dyn Query, cards: &'static CardTable) -> Vec<
         .filter_map(|effect| match effect.kind {
             EffectKind::LastingRule { card, index, about: Target::Player(player) } => match cards.get(card).lasting_rules.get(index as usize) {
                 Some(&LastingRule { rule: LastingRuleKind::AttackingYouCosts(cost), applies, .. }) => {
-                    Some(LastingAttackCost { effect, player, cost, applies })
+                    Some(LastingAttackCost { effect, card, index, player, cost, applies })
                 }
                 _ => None,
             },
@@ -729,7 +746,7 @@ fn lasting_attack_costs<'a>(q: &'a dyn Query, cards: &'static CardTable) -> Vec<
 /// rule's source - named as the cost's source. Attacks that cost nothing have no entry. A board with no such permanent and
 /// a game with no such rule, nearly every game, makes no list.
 pub fn attack_costs(cx: &Cx, eligible: &[ObjectId], targets: &[Target]) -> Vec<AttackCost> {
-    let taxes: Vec<(ObjectId, PlayerId, &'static CardDef, Option<Linked>)> = sources(cx, &[RuleList::AttackCosts, RuleList::AttackCostRules]).collect();
+    let taxes: Vec<RuleText> = sources(cx, &[RuleList::AttackCosts, RuleList::AttackCostRules]).collect();
     let lasting = lasting_attack_costs(cx, cx.cards());
     if taxes.is_empty() && lasting.is_empty() {
         return Vec::new();
@@ -739,21 +756,20 @@ pub fn attack_costs(cx: &Cx, eligible: &[ObjectId], targets: &[Target]) -> Vec<A
         for &target in targets {
             let mut total = ManaCost::ZERO;
             let mut first = None;
-            for &(id, controller, def, by) in &taxes {
-                let asker = StaticAsker::new(cx, id, controller, by);
-                for rule in def.attack_costs {
-                    if let Some(cost) = rule(cx, &asker, attacker, target)
+            for t in &taxes {
+                for (k, rule) in t.def.attack_costs.iter().enumerate() {
+                    if let Some(cost) = rule(cx, &t.asker(cx, RuleList::AttackCosts, k), attacker, target)
                         && !cost.is_zero()
                     {
                         total = total.plus(&cost);
-                        first.get_or_insert(id);
+                        first.get_or_insert(t.id);
                     }
                 }
-                for rule in def.attack_cost_rules {
-                    if (rule.applies)(cx, &asker, attacker, target) {
+                for (k, rule) in t.def.attack_cost_rules.iter().enumerate() {
+                    if (rule.applies)(cx, &t.asker(cx, RuleList::AttackCostRules, k), attacker, target) {
                         total = total.plus(&rule.cost.total_mana());
                         // A zero mana total can still owe a nonmana cost.
-                        first.get_or_insert(id);
+                        first.get_or_insert(t.id);
                     }
                 }
             }
@@ -780,20 +796,20 @@ pub fn attack_costs(cx: &Cx, eligible: &[ObjectId], targets: &[Target]) -> Vec<A
 /// (`BlockCost::ability`) so that each ability is paid once for each creature it taxes, however many attackers that creature
 /// blocks. Blocks that cost nothing have no entry. A board with no such permanent, nearly every board, makes no list.
 pub fn block_costs(cx: &Cx, allowed: &[(ObjectId, ObjectId)]) -> Vec<BlockCost> {
-    let taxes: Vec<(ObjectId, PlayerId, &'static CardDef, Option<Linked>)> = sources(cx, &[RuleList::BlockCosts]).collect();
+    let taxes: Vec<RuleText> = sources(cx, &[RuleList::BlockCosts]).collect();
     if taxes.is_empty() {
         return Vec::new();
     }
     let mut out = Vec::new();
     let mut ability = 0u32;
-    for &(id, controller, def, by) in &taxes {
-        let asker = StaticAsker::new(cx, id, controller, by);
-        for rule in def.block_costs {
+    for t in &taxes {
+        for (k, rule) in t.def.block_costs.iter().enumerate() {
+            let asker = t.asker(cx, RuleList::BlockCosts, k);
             for &(blocker, attacker) in allowed {
                 if let Some(cost) = rule(cx, &asker, blocker, attacker)
                     && !cost.is_zero()
                 {
-                    out.push(BlockCost { blocker, attacker, cost, source: id, ability });
+                    out.push(BlockCost { blocker, attacker, cost, source: t.id, ability });
                 }
             }
             ability += 1;
@@ -802,10 +818,27 @@ pub fn block_costs(cx: &Cx, allowed: &[(ObjectId, ObjectId)]) -> Vec<BlockCost> 
     out
 }
 
+/// The static ability a cost to block of `block_costs` is (`BlockCost::ability`, its place among them all as they are
+/// counted there), by its place in its source's text: what its payment is asked as. None where the board no longer has it.
+pub(crate) fn block_cost_asks(cx: &Cx, cost: &BlockCost) -> Option<Asking> {
+    let mut first = 0;
+    for t in sources(cx, &[RuleList::BlockCosts]) {
+        let n = t.def.block_costs.len();
+        let at = cost.ability as usize;
+        if t.id == cost.source && (first..first + n).contains(&at) {
+            return Some(t.plain_asker(cx, RuleList::BlockCosts, at - first).asks());
+        }
+        first += n;
+    }
+    None
+}
+
 /// Each fixed rule contributes separately for each chosen attack. Keep the
 /// provider and its linked text after locking, even if payment removes it.
 pub(crate) struct LockedAttackPayment {
     pub source: ObjectId,
+    /// What asks for it: the rule of `source` that imposes it, or the attacker's ability that offered it (enlist, exert).
+    pub asks: Asking,
     pub attacker: ObjectId,
     pub chosen: Option<ObjectId>,
     pub by: Option<Linked>,
@@ -817,7 +850,8 @@ pub(crate) struct LockedAttackPayment {
 
 pub(crate) struct LockedAttackCosts {
     pub mana: ManaCost,
-    pub source: Option<ObjectId>,
+    /// The first permanent (or effect's source) whose rule taxes an attack, named as the total's source, with that rule.
+    pub source: Option<(ObjectId, Asking)>,
     pub fixed: Vec<LockedAttackPayment>,
     pub attackers: Vec<ObjectId>,
 }
@@ -826,17 +860,20 @@ pub(crate) fn lock_attack_costs(cx: &Cx, attacks: &[(ObjectId, Target)]) -> Lock
     let mut total = LockedAttackCosts { mana: ManaCost::ZERO, source: None, fixed: Vec::new(), attackers: Vec::new() };
     // No live source means no allocation, even when the card table contains
     // thousands of unused taxing cards. Read only chosen attack/defender pairs.
-    for (source, controller, def, by) in sources(cx, &[RuleList::AttackCostRules, RuleList::AttackCosts]) {
-        let asker = StaticAsker::new(cx, source, controller, by);
+    for t in sources(cx, &[RuleList::AttackCostRules, RuleList::AttackCosts]) {
+        let (source, by) = (t.id, t.by);
         for &(attacker, target) in attacks {
-            let mut taxed = false;
-            for rule in def.attack_costs {
+            let mut taxed = None;
+            for (k, rule) in t.def.attack_costs.iter().enumerate() {
+                let asker = t.asker(cx, RuleList::AttackCosts, k);
                 if let Some(cost) = rule(cx, &asker, attacker, target) && !cost.is_zero() {
                     total.mana = total.mana.plus(&cost);
-                    taxed = true;
+                    taxed = taxed.or(Some(asker.asks()));
                 }
             }
-            for rule in def.attack_cost_rules {
+            for (k, rule) in t.def.attack_cost_rules.iter().enumerate() {
+                let asker = t.asker(cx, RuleList::AttackCostRules, k);
+                let asks = asker.asks();
                 if (rule.applies)(cx, &asker, attacker, target) {
                     if rule.grouped && let Some(part) = rule.cost.parts.chosen_permanents() {
                         let per = part.n;
@@ -845,19 +882,19 @@ pub(crate) fn lock_attack_costs(cx: &Cx, attacks: &[(ObjectId, Target)]) -> Lock
                             group.cost.parts = group.cost.parts.map(|p| if p.rule.does.chooses_permanents() { cantrip_api::pay::PayPart { n: p.n + per, ..p } } else { p });
                             group.grouped_attackers.extend(std::iter::repeat_n(attacker, per as usize));
                         } else {
-                            total.fixed.push(LockedAttackPayment { source, attacker, chosen: None, by, cost: rule.cost,
+                            total.fixed.push(LockedAttackPayment { source, asks, attacker, chosen: None, by, cost: rule.cost,
                                 grouped_attackers: vec![attacker; per as usize], group_rule: Some(rule) });
                         }
                     } else {
-                        total.fixed.push(LockedAttackPayment { source, attacker, chosen: None, by, cost: rule.cost,
+                        total.fixed.push(LockedAttackPayment { source, asks, attacker, chosen: None, by, cost: rule.cost,
                             grouped_attackers: Vec::new(), group_rule: None });
                     }
                     total.mana = total.mana.plus(&rule.cost.total_mana());
-                    taxed = true;
+                    taxed = taxed.or(Some(asks));
                 }
             }
-            if taxed {
-                total.source.get_or_insert(source);
+            if let Some(asks) = taxed {
+                total.source.get_or_insert((source, asks));
                 if !total.attackers.contains(&attacker) { total.attackers.push(attacker); }
             }
         }
@@ -868,7 +905,7 @@ pub(crate) fn lock_attack_costs(cx: &Cx, attacks: &[(ObjectId, Target)]) -> Lock
         for &(attacker, target) in attacks {
             if rule.taxes(cx, attacker, target) {
                 total.mana = total.mana.plus(&rule.cost);
-                total.source.get_or_insert(rule.effect.source);
+                total.source.get_or_insert((rule.effect.source, rule.asker(cx).asks()));
                 if !total.attackers.contains(&attacker) { total.attackers.push(attacker); }
             }
         }
@@ -883,18 +920,19 @@ pub(crate) fn lock_attack_costs(cx: &Cx, attacks: &[(ObjectId, Target)]) -> Lock
 pub(crate) fn attack_sacrifices(cx: &Cx, eligible: &[ObjectId], targets: &[Target]) -> Vec<cantrip_state::AttackSacrifice> {
     let active = cx.s().turn.active;
     let mut out = Vec::new();
-    for (source, controller, def, by) in sources(cx, &[RuleList::AttackCostRules]) {
-        let asker = StaticAsker::new(cx, source, controller, by);
+    for t in sources(cx, &[RuleList::AttackCostRules]) {
+        let (source, by) = (t.id, t.by);
         // The words the rule reads its permanents by (CR 612.1), for its caption (`AttackSacrifice::words`): looked up only
         // once a text-changing effect has been made in the game (`GameState::text_changed`).
         let words = if cx.s().text_changed { Query::words(cx, source) } else { Words::NONE };
-        for rule in def.attack_cost_rules {
+        for (k, rule) in t.def.attack_cost_rules.iter().enumerate() {
             let Some(p) = rule.cost.parts.chosen_permanents() else { continue };
+            let asker = t.asker(cx, RuleList::AttackCostRules, k);
             let mut candidates = None;
             for &attacker in eligible {
                 for &target in targets {
                     if (rule.applies)(cx, &asker, attacker, target) {
-                        let candidates = candidates.get_or_insert_with(|| crate::pay::offer::sacrifice_candidates(cx, active, source, by, &rule.cost)).clone();
+                        let candidates = candidates.get_or_insert_with(|| crate::pay::offer::sacrifice_candidates(cx, active, source, by, asker.asks(), &rule.cost)).clone();
                         out.push(cantrip_state::AttackSacrifice { attacker, target, source, count: p.n, candidates, one: rule.one, many: rule.many, words });
                     }
                 }
@@ -918,14 +956,14 @@ pub fn spend_any_mana_for(cx: &Cx, player: PlayerId, source: ObjectId, purpose: 
 /// What `player` may spend as though it were mana of another kind for every payment, whatever it is for (CR 609.4b:
 /// Mycosynth Lattice), of the `spenders` (from `any_mana_spenders`): what the advice of what can be paid reads once
 /// (`Available`).
-pub fn spend_any_mana_always(cx: &Cx, spenders: &[(ObjectId, PlayerId, &'static CardDef, Option<Linked>)], player: PlayerId) -> AnyMana {
+pub fn spend_any_mana_always(cx: &Cx, spenders: &[RuleText], player: PlayerId) -> AnyMana {
     lets_spend_any_mana(cx, spenders, &SpendingAsked { player, source: None, purpose: SpendingFor::Other })
 }
 
 /// The permanents whose static abilities may let a player spend mana as though it were mana of another kind (CR 609.4b): found
 /// from the battlefield, and empty (so unallocated) in nearly every game. Asked once, then `lets_spend_any_mana` per payment,
 /// and `spend_as_though` where it is not empty.
-pub fn any_mana_spenders(cx: &Cx) -> Vec<(ObjectId, PlayerId, &'static CardDef, Option<Linked>)> {
+pub fn any_mana_spenders(cx: &Cx) -> Vec<RuleText> {
     sources(cx, &[RuleList::SpendAnyMana, RuleList::SpendAsThough]).collect()
 }
 
@@ -933,11 +971,11 @@ pub fn any_mana_spenders(cx: &Cx) -> Vec<(ObjectId, PlayerId, &'static CardDef, 
 /// spend a unit of it as though it were, for every payment (CR 609.4b, `CardDef::spend_as_though`: Sunglasses of Urza's white
 /// as though red), a bit for each `Mana`. One that satisfies another applies with it (CR 609.4a): white as though red, and
 /// red as though green, let white be spent as though green. All zero where no such rule applies - and never asked then.
-pub fn spend_as_though(q: &dyn Query, spenders: &[(ObjectId, PlayerId, &'static CardDef, Option<Linked>)], player: PlayerId) -> [u8; 6] {
+pub fn spend_as_though(q: &dyn Query, spenders: &[RuleText], player: PlayerId) -> [u8; 6] {
     let mut extra = [0u8; 6];
-    for &(id, controller, def, by) in spenders {
-        let asker = StaticAsker::new(q, id, controller, by);
-        for rule in def.spend_as_though {
+    for t in spenders {
+        for (k, rule) in t.def.spend_as_though.iter().enumerate() {
+            let asker = t.asker(q, RuleList::SpendAsThough, k);
             for mana in Mana::ALL {
                 for other in Mana::ALL.into_iter().filter(|&t| t != mana) {
                     if rule(q, &asker, player, mana, other) {
@@ -965,10 +1003,10 @@ pub fn spend_as_though(q: &dyn Query, spenders: &[(ObjectId, PlayerId, &'static 
 /// another kind (CR 609.4b): the widest any rule gives - mana of any type over any color over none. `q` is what the rule
 /// reads the payment's source through: a view of the face a card would be cast as, where its castability is judged as a
 /// face other than the card itself (CR 712.8c, 709.3a, 716.4).
-pub fn lets_spend_any_mana(q: &dyn Query, spenders: &[(ObjectId, PlayerId, &'static CardDef, Option<Linked>)], spending: &SpendingAsked) -> AnyMana {
+pub fn lets_spend_any_mana(q: &dyn Query, spenders: &[RuleText], spending: &SpendingAsked) -> AnyMana {
     spenders
         .iter()
-        .flat_map(|&(id, controller, def, by)| def.spend_any_mana.iter().map(move |rule| rule(q, &StaticAsker::new(q, id, controller, by), spending)))
+        .flat_map(|t| t.def.spend_any_mana.iter().enumerate().map(move |(k, rule)| rule(q, &t.asker(q, RuleList::SpendAnyMana, k), spending)))
         .max()
         .unwrap_or(AnyMana::No)
 }
@@ -976,8 +1014,8 @@ pub fn lets_spend_any_mana(q: &dyn Query, spenders: &[(ObjectId, PlayerId, &'sta
 /// Whether `player` may activate the abilities of `creature` as though it had haste (CR 302.6): a static ability of a
 /// permanent `player` controls says so.
 pub fn activates_as_though_haste(cx: &Cx, player: PlayerId, creature: ObjectId) -> bool {
-    sources(cx, &[RuleList::ActivateAsThoughHaste]).any(|(id, controller, def, by)| {
-        controller == player && def.activate_as_though_haste.iter().any(|rule| rule(cx, &StaticAsker::new(cx, id, controller, by), creature))
+    sources(cx, &[RuleList::ActivateAsThoughHaste]).any(|t| {
+        t.controller == player && t.def.activate_as_though_haste.iter().enumerate().any(|(k, rule)| rule(cx, &t.asker(cx, RuleList::ActivateAsThoughHaste, k), creature))
     })
 }
 
@@ -985,9 +1023,8 @@ pub fn activates_as_though_haste(cx: &Cx, player: PlayerId, creature: ObjectId) 
 /// permanent on the battlefield says so (`CardDef::stations_by_toughness`), asked as the station ability resolves, of the
 /// creature as it last existed on the battlefield if it has left.
 pub fn stations_by_toughness(cx: &Cx, creature: ObjectId) -> bool {
-    sources(cx, &[RuleList::StationsByToughness]).any(|(id, controller, def, by)| {
-        let asker = StaticAsker::new(cx, id, controller, by);
-        def.stations_by_toughness.iter().any(|rule| rule(cx, &asker, creature))
+    sources(cx, &[RuleList::StationsByToughness]).any(|t| {
+        t.def.stations_by_toughness.iter().enumerate().any(|(k, rule)| rule(cx, &t.asker(cx, RuleList::StationsByToughness, k), creature))
     })
 }
 
@@ -998,18 +1035,16 @@ pub fn stations_by_toughness(cx: &Cx, creature: ObjectId) -> bool {
 /// every other procedure still reads its actual negative power (CR 107.1b).
 pub fn combat_damage_of(cx: &Cx, creature: ObjectId) -> u32 {
     let c = cx.chars(creature);
-    let by_toughness = c.has(Keyword::AssignsDamageByToughness) || sources(cx, &[RuleList::DamageByToughness]).any(|(id, controller, def, by)| {
-        let asker = StaticAsker::new(cx, id, controller, by);
-        def.damage_by_toughness.iter().any(|rule| rule(cx, &asker, creature))
+    let by_toughness = c.has(Keyword::AssignsDamageByToughness) || sources(cx, &[RuleList::DamageByToughness]).any(|t| {
+        t.def.damage_by_toughness.iter().enumerate().any(|(k, rule)| rule(cx, &t.asker(cx, RuleList::DamageByToughness, k), creature))
     }) || (c.toughness.unwrap_or(0) > c.power.unwrap_or(0)
         && cx.s().effects.iter().any(|e| e.kind == EffectKind::CreaturesAssignDamageByToughness && e.controller == cx.s().obj(creature).controller));
     if by_toughness {
         return c.toughness.unwrap_or(0).max(0) as u32;
     }
     let power = c.power.unwrap_or(0);
-    if power < 0 && sources(cx, &[RuleList::DamageByAbsolutePower]).any(|(id, controller, def, by)| {
-        let asker = StaticAsker::new(cx, id, controller, by);
-        def.damage_by_absolute_power.iter().any(|rule| rule(cx, &asker, creature))
+    if power < 0 && sources(cx, &[RuleList::DamageByAbsolutePower]).any(|t| {
+        t.def.damage_by_absolute_power.iter().enumerate().any(|(k, rule)| rule(cx, &t.asker(cx, RuleList::DamageByAbsolutePower, k), creature))
     }) {
         return power.unsigned_abs();
     }
@@ -1026,9 +1061,8 @@ pub fn tapped_power(cx: &Cx, creature: ObjectId, power: i32, permanent: ObjectId
     if !obj.zone.is(ZoneKind::Battlefield) || obj.became.is_some() || obj.last_known.is_some() {
         return power;
     }
-    source_texts(cx, creature, |c| !cx.card(c).tap_power.is_empty()).fold(power, |power, (id, controller, def, by)| {
-        let asker = StaticAsker::new(cx, id, controller, by);
-        def.tap_power.iter().fold(power, |power, rule| rule(cx, &asker, power, permanent))
+    source_texts(cx, creature, |c| !cx.card(c).tap_power.is_empty()).fold(power, |power, t| {
+        t.def.tap_power.iter().enumerate().fold(power, |power, (k, rule)| rule(cx, &t.asker(cx, RuleList::TapPower, k), power, permanent))
     })
 }
 
@@ -1048,29 +1082,26 @@ pub fn flash_type_grants<'a>(cx: &'a Cx, player: PlayerId) -> impl Iterator<Item
 
 /// The permanents whose static abilities let their controller cast some spells as though they had flash (CR 307.5): found
 /// from the battlefield, and empty (so unallocated) in nearly every game. Asked once per question, then `grants_flash` per card.
-pub fn flash_granters(cx: &Cx) -> Vec<(ObjectId, PlayerId, &'static CardDef, Option<Linked>)> {
+pub fn flash_granters(cx: &Cx) -> Vec<RuleText> {
     sources(cx, &[RuleList::FlashRules]).collect()
 }
 
 /// The permanents whose static abilities give spells abilities as they are cast (`CardDef::spell_gains`, CR 610.5): found from
 /// the battlefield, as `flash_granters` are, and empty in nearly every game.
-pub fn spell_gainers<'a>(cx: &'a Cx) -> impl Iterator<Item = (ObjectId, PlayerId, &'static CardDef, Option<Linked>)> + 'a {
+pub fn spell_gainers<'a>(cx: &'a Cx) -> impl Iterator<Item = RuleText> + 'a {
     sources(cx, &[RuleList::SpellGains])
 }
 
 /// Whether one of the `granters` (from `flash_granters`) lets `player` cast `spell` as though it had flash (CR 307.5, 601.3b,
 /// 702.8), asked of the spell it would be on the stack under `player` (CR 601.3e, `cast::as_cast::SpellsAsCast`).
-pub fn grants_flash(q: &dyn Query, granters: &[(ObjectId, PlayerId, &'static CardDef, Option<Linked>)], player: PlayerId, spell: ObjectId) -> bool {
-    granters.iter().any(|&(id, controller, def, by)| {
-        let asker = StaticAsker::new(q, id, controller, by);
-        def.flash_rules.iter().any(|rule| rule(q, &asker, spell, player))
-    })
+pub fn grants_flash(q: &dyn Query, granters: &[RuleText], player: PlayerId, spell: ObjectId) -> bool {
+    granters.iter().any(|t| t.def.flash_rules.iter().enumerate().any(|(k, rule)| rule(q, &t.asker(q, RuleList::FlashRules, k), spell, player)))
 }
 
 /// The permanents on the battlefield with a static ability that lets a player pay another cost rather than an activated
 /// ability's activation cost (`CardDef::ability_alternatives`, CR 118.9, 602.2b), with their controllers: empty, so unallocated,
 /// in nearly every game.
-pub fn activation_alternative_sources(cx: &Cx) -> Vec<(ObjectId, PlayerId, &'static CardDef, Option<Linked>)> {
+pub fn activation_alternative_sources(cx: &Cx) -> Vec<RuleText> {
     sources(cx, &[RuleList::AbilityAlternatives]).collect()
 }
 
@@ -1079,18 +1110,16 @@ pub fn activation_alternative_sources(cx: &Cx) -> Vec<(ObjectId, PlayerId, &'sta
 /// activating it of its own.
 pub fn activation_alternatives(
     cx: &Cx,
-    alternative_sources: &[(ObjectId, PlayerId, &'static CardDef, Option<Linked>)],
+    alternative_sources: &[RuleText],
     player: PlayerId,
     permanent: ObjectId,
     def: &ActivatedDef,
 ) -> Vec<(Grant, ManaCost)> {
     let mut all = Vec::new();
-    for &(id, controller, card, by) in alternative_sources {
-        let asker = StaticAsker::new(cx, id, controller, by);
-        let card_id = cx.card_id(card);
-        for (k, rule) in card.ability_alternatives.iter().enumerate() {
-            if let Some(cost) = rule(cx, &asker, player, permanent, def) {
-                all.push((Grant { object: id, ability: AbilityRef::ability_alternative(card_id, k) }, cost));
+    for t in alternative_sources {
+        for (k, rule) in t.def.ability_alternatives.iter().enumerate() {
+            if let Some(cost) = rule(cx, &t.asker(cx, RuleList::AbilityAlternatives, k), player, permanent, def) {
+                all.push((Grant { object: t.id, ability: AbilityRef::ability_alternative(t.card, k) }, cost));
             }
         }
     }
@@ -1108,14 +1137,14 @@ pub fn named_activation_alternative(q: &dyn Query, grant: Grant, player: PlayerI
     }
     // Asked as the card it is printed on: a merged permanent's component's by its own link (CR 607.1, 702.140e).
     let by = q.state().merge_of(grant.object).map(|_| Linked { object: grant.object, text: q.linked_card(grant.ability.card), acquired: Acquired::OWN }).filter(|&l| l != q.text_linked(grant.object));
-    rule(q, &StaticAsker::new(q, grant.object, obj.controller, by), player, permanent, def)
+    let t = RuleText { id: grant.object, controller: obj.controller, card: grant.ability.card, def: q.card(grant.ability.card), by };
+    rule(q, &t.asker(q, RuleList::AbilityAlternatives, k), player, permanent, def)
 }
 
 /// Whether a static ability lets `player` activate this sorcery-speed ability whenever they could cast an instant.
 pub fn instant_activation(cx: &Cx, player: PlayerId, source: ObjectId, index: u8) -> bool {
-    for (id, controller, def, by) in sources(cx, &[RuleList::InstantActivation]) {
-        let asker = StaticAsker::new(cx, id, controller, by);
-        if def.instant_activation.iter().any(|rule| rule(cx, &asker, source, index, player)) {
+    for t in sources(cx, &[RuleList::InstantActivation]) {
+        if t.def.instant_activation.iter().enumerate().any(|(k, rule)| rule(cx, &t.asker(cx, RuleList::InstantActivation, k), source, index, player)) {
             return true;
         }
     }
@@ -1170,10 +1199,9 @@ pub fn activation_barred(cx: &Cx, forbidders: &[ObjectId], activator: PlayerId, 
     }
 
     forbidders.iter().any(|&id| {
-        let obj = cx.s().obj(id);
         cx.cards().texts_linked(cx.s(), id).any(|(c, by)| {
-            let asker = StaticAsker::new(cx, id, obj.controller, by);
-            cx.card(c).activation_rules.iter().any(|rule| !rule(cx, &asker, activator, source, def))
+            let t = RuleText::of(cx, id, c, by);
+            t.def.activation_rules.iter().enumerate().any(|(k, rule)| !rule(cx, &t.asker(cx, RuleList::ActivationRules, k), activator, source, def))
         })
     })
 }
@@ -1206,35 +1234,32 @@ fn land_mana_only_effect(cx: &Cx, player: PlayerId) -> bool {
 }
 
 /// The permanents on the battlefield with a static ability that restricts attacking and their abilities (CR 508.1c, 613.1f;
-/// `CardDef::attack_rules`), each with the `Asker` its rules are asked with. Nearly every board has none.
-fn attack_restrictors(q: &dyn Query, cards: &CardTable) -> Vec<(Asker, &'static CardDef)> {
+/// `CardDef::attack_rules`), each text that has one. Nearly every board has none.
+fn attack_restrictors(q: &dyn Query, cards: &CardTable) -> Vec<RuleText> {
     q.state()
         .battlefield()
         .iter()
         .flat_map(|&id| {
-            let obj = q.state().obj(id);
             cards
                 .texts_linked(q.state(), id)
                 .filter(move |(card, _)| cards.attack_rules[card.0 as usize] && !q.lost_all_abilities(id))
-                .map(move |(card, by)| (Asker { instance: None, source: id, controller: obj.controller, by, spell: false }, cards.get(card)))
+                .map(move |(card, by)| RuleText::of(q, id, card, by))
         })
         .collect()
 }
 
 /// The permanents on the battlefield with a static ability that goads creatures (`CardDef::goads`, CR 701.15a), each text
-/// that has one with the `Asker` its rules are asked with: every text the permanent has (CR 707.2, 613.2a: a copy's, a
-/// merged permanent's components', an exception's), and none of one that has lost its abilities (CR 613.1f). Nearly every
-/// board has none.
-pub fn goad_sources(q: &dyn Query, cards: &CardTable) -> Vec<(Asker, &'static CardDef)> {
+/// that has one: every text the permanent has (CR 707.2, 613.2a: a copy's, a merged permanent's components', an exception's),
+/// and none of one that has lost its abilities (CR 613.1f). Nearly every board has none.
+pub fn goad_sources(q: &dyn Query, cards: &CardTable) -> Vec<RuleText> {
     q.state()
         .battlefield()
         .iter()
         .flat_map(|&id| {
-            let obj = q.state().obj(id);
             cards
                 .texts_linked(q.state(), id)
                 .filter(move |(card, _)| cards.goads[card.0 as usize] && !q.lost_all_abilities(id))
-                .map(move |(card, by)| (Asker { instance: None, source: id, controller: obj.controller, by, spell: false }, cards.get(card)))
+                .map(move |(card, by)| RuleText::of(q, id, card, by))
         })
         .collect()
 }
@@ -1242,9 +1267,9 @@ pub fn goad_sources(q: &dyn Query, cards: &CardTable) -> Vec<(Asker, &'static Ca
 /// Every player goading `creature` (CR 701.15a), in seat order, each once (CR 701.15d): the goader of a resolved goad effect,
 /// and the controller of a source among `sources` (`goad_sources`) whose static ability says the creature is goaded (CR
 /// 701.15b).
-pub fn goaders_among(q: &dyn Query, sources: &[(Asker, &'static CardDef)], creature: ObjectId) -> Vec<PlayerId> {
+pub fn goaders_among(q: &dyn Query, sources: &[RuleText], creature: ObjectId) -> Vec<PlayerId> {
     let effects = q.state().effects.iter().filter(|e| e.affected == creature && e.kind == EffectKind::Goaded).map(|e| e.controller);
-    let statics = sources.iter().filter(|(asker, def)| def.goads.iter().any(|rule| rule(q, &StaticAsker::of(q, *asker), creature))).map(|(asker, _)| asker.controller);
+    let statics = sources.iter().filter(|t| t.def.goads.iter().enumerate().any(|(k, rule)| rule(q, &t.asker(q, RuleList::Goads, k), creature))).map(|t| t.controller);
     let mut goaders: Vec<PlayerId> = effects.chain(statics).collect();
     goaders.sort_unstable_by_key(|p| p.0);
     goaders.dedup();
@@ -1257,8 +1282,8 @@ pub fn goaders(q: &dyn Query, cards: &CardTable, creature: ObjectId) -> Vec<Play
 }
 
 /// Whether every restriction of `restrictors` lets `creature` attack `at` (CR 508.1c).
-fn restrictors_allow(q: &dyn Query, restrictors: &[(Asker, &'static CardDef)], creature: ObjectId, at: Target) -> bool {
-    restrictors.iter().all(|(asker, def)| def.attack_rules.iter().all(|rule| rule(q, &StaticAsker::of(q, *asker), creature, at)))
+fn restrictors_allow(q: &dyn Query, restrictors: &[RuleText], creature: ObjectId, at: Target) -> bool {
+    restrictors.iter().all(|t| t.def.attack_rules.iter().enumerate().all(|(k, rule)| rule(q, &t.asker(q, RuleList::AttackRules, k), creature, at)))
 }
 
 /// What the static abilities of the permanents on the battlefield forbid `creatures` to attack among `targets` (CR 508.1c):
@@ -1302,7 +1327,7 @@ pub fn lasting_rules_barring_attacks(q: &dyn Query, cards: &CardTable, creatures
                 EffectKind::CantAttackPlayer { .. } => e.affected == creature,
                 EffectKind::LastingRule { card, index, about } => {
                     let reads = WithWords::effect(q, &e);
-                    (cards.get(card).lasting_rules[index as usize].applies)(&reads, &Asker::new(e.source, e.controller), about, creature)
+                    (cards.get(card).lasting_rules[index as usize].applies)(&reads, &lasting_asker(q, e, RuleList::LastingRules, card, usize::from(index)), about, creature)
                 },
                 _ => unreachable!(),
             };
@@ -1337,13 +1362,14 @@ pub fn attack_rules_allow_any(q: &dyn Query, cards: &CardTable, creature: Object
 /// creature do so"): one for each permanent and each block it requires, so two Lures on a creature make two of each creature
 /// able to block it. A board with no such permanent, nearly every board, makes none.
 pub fn block_requirements(cx: &Cx, allowed: &[(ObjectId, ObjectId)]) -> Vec<RequiredBlock> {
-    let rules: Vec<(ObjectId, PlayerId, &'static CardDef, Option<Linked>)> =
+    let rules: Vec<RuleText> =
         sources(cx, &[RuleList::BlockRequirements, RuleList::MustBeBlocked]).collect();
     let mut required = Vec::new();
-    for &(id, controller, def, by) in &rules {
-        let asker = StaticAsker::new(cx, id, controller, by);
+    for t in &rules {
+        // Each read in its own text (`StaticAsker`), though its rules are given only their source.
+        let _own_text = cx.others_text();
         for &(blocker, attacker) in allowed {
-            if def.block_requirements.iter().any(|rule| rule(cx, asker.source, blocker, attacker)) {
+            if t.def.block_requirements.iter().any(|rule| rule(cx, t.id, blocker, attacker)) {
                 required.push(RequiredBlock { blocker: Some(blocker), attacker: Some(attacker) });
             }
         }
@@ -1353,7 +1379,7 @@ pub fn block_requirements(cx: &Cx, allowed: &[(ObjectId, ObjectId)]) -> Vec<Requ
         for &(_, attacker) in allowed {
             if !asked.contains(&attacker) {
                 asked.push(attacker);
-                if def.must_be_blocked.iter().any(|rule| rule(cx, asker.source, attacker)) {
+                if t.def.must_be_blocked.iter().any(|rule| rule(cx, t.id, attacker)) {
                     required.push(RequiredBlock { blocker: None, attacker: Some(attacker) });
                 }
             }
@@ -1381,12 +1407,11 @@ fn any_static<R: Copy + 'static>(q: &dyn Query, cards: &CardTable, kind: RuleLis
     // As in `permissions::given`, commanders have no functioning abilities here (CR 113.6): the emblems alone. Those of both
     // with rules of this kind, in the order a walk of the battlefield and the command zone finds them (`layers::rule_sources`).
     crate::layers::rule_sources(cards, s, kind.bit(), true).into_iter().any(|id| {
-        let obj = s.obj(id);
         cards.texts_linked(s, id).any(|(card, by)| {
             let list = rules(cards.get(card));
             !list.is_empty() && !q.lost_all_abilities(id) && {
-                let asker = StaticAsker::new(q, id, obj.controller, by);
-                list.iter().any(|&rule| test(rule, &asker))
+                let t = RuleText::of(q, id, card, by);
+                list.iter().enumerate().any(|(k, &rule)| test(rule, &t.asker(q, kind, k)))
             }
         })
     })
@@ -1405,16 +1430,15 @@ pub fn miracles(q: &dyn Query, cards: &'static CardTable, card: ObjectId) -> Vec
     let mut all: Vec<Miracle> = q.card(q.obj(card).card).miracle.map(|cost| Miracle { granter: None, cost: Some(cost) }).into_iter().collect();
     let s = q.state();
     for &id in s.battlefield() {
-        let o = s.obj(id);
         for (granter, by) in cards.texts_linked(s, id) {
             let def = cards.get(granter);
             // A permanent that has lost all its abilities gives nothing (CR 613.1f).
             if def.granted_miracles.is_empty() || q.lost_all_abilities(id) {
                 continue;
             }
-            let asker = StaticAsker::new(q, id, o.controller, by);
+            let t = RuleText::of(q, id, granter, by);
             for (i, grant) in def.granted_miracles.iter().enumerate() {
-                if (grant.has)(q, &asker, card) {
+                if (grant.has)(q, &t.asker(q, RuleList::GrantedMiracles, i), card) {
                     all.push(Miracle { granter: Some((granter, i as u8)), cost: (grant.cost)(q, q.obj(card).card).map(|c| reduced_by(c, u32::from(grant.less)).0) });
                 }
             }
@@ -1554,9 +1578,9 @@ impl SymbolLife {
 /// permanent where none has such an ability.
 pub fn symbol_life(cx: &Cx, player: PlayerId) -> SymbolLife {
     let mut out = SymbolLife::NONE;
-    for (id, controller, def, by) in sources(cx, &[RuleList::LifeForSymbols]) {
-        let asker = StaticAsker::new(cx, id, controller, by);
-        for rule in def.life_for_symbols.iter().filter(|r| r.life > 0 && (r.payer)(cx, &asker, player)) {
+    for t in sources(cx, &[RuleList::LifeForSymbols]) {
+        let pays = |&(k, r): &(usize, &LifeForSymbol)| r.life > 0 && (r.payer)(cx, &t.asker(cx, RuleList::LifeForSymbols, k), player);
+        for (_, rule) in t.def.life_for_symbols.iter().enumerate().filter(pays) {
             let at = &mut out.0[rule.color as usize];
             *at = if *at == 0 { rule.life } else { (*at).min(rule.life) };
         }
@@ -1569,10 +1593,9 @@ pub fn symbol_life(cx: &Cx, player: PlayerId) -> SymbolLife {
 /// (CR 601.2h, `pay::executor::order_matters`).
 pub fn symbol_life_sources(cx: &Cx, player: PlayerId) -> Vec<ObjectId> {
     let mut out: Vec<ObjectId> = Vec::new();
-    for (id, controller, def, by) in sources(cx, &[RuleList::LifeForSymbols]) {
-        let asker = StaticAsker::new(cx, id, controller, by);
-        if def.life_for_symbols.iter().any(|r| r.life > 0 && (r.payer)(cx, &asker, player)) && !out.contains(&id) {
-            out.push(id);
+    for t in sources(cx, &[RuleList::LifeForSymbols]) {
+        if t.def.life_for_symbols.iter().enumerate().any(|(k, r)| r.life > 0 && (r.payer)(cx, &t.asker(cx, RuleList::LifeForSymbols, k), player)) && !out.contains(&t.id) {
+            out.push(t.id);
         }
     }
     out
@@ -1617,10 +1640,22 @@ pub fn lasting_rules_on<'a>(
             .get(index as usize)
             .is_some_and(|r| {
                 let reads = WithWords::effect(q, &e);
-                r.rule == rule && (r.applies)(&reads, &Asker::new(e.source, e.controller), about, id)
+                r.rule == rule && (r.applies)(&reads, &lasting_asker(q, e, RuleList::LastingRules, card, usize::from(index)), about, id)
             }),
         _ => false,
     })
+}
+
+/// Who asks a rule a resolved spell or ability made for a duration (CR 611.2a): the `k`th of `kind` that `card`, the card whose
+/// spell or ability made `effect`, lists, as the effect's source and controller. Named by its place in that card's text, which
+/// is the text the effect was made by whatever its source is now, so no object's acquisition of it (`Acquired::OWN`).
+pub(crate) fn lasting_asker(q: &dyn Query, effect: &ContinuousEffect, kind: RuleList, card: CardId, k: usize) -> Asker {
+    Asker::ability(effect.source, effect.controller, lasting_instance(q, kind, card, k), None)
+}
+
+/// The instance `lasting_asker` names.
+pub(crate) fn lasting_instance(q: &dyn Query, kind: RuleList, card: CardId, k: usize) -> AbilityInstance {
+    AbilityInstance::new(q.card_table().rule(card, kind, k), Acquired::OWN)
 }
 
 /// Whether a resolved rule about an open set forbids `player` to play the card `card` where it is now (CR 101.2, 601.3, 305.1,
@@ -1698,7 +1733,8 @@ pub fn cant_be_regenerated(q: &dyn Query, cards: &'static CardTable, id: ObjectI
                     AbilityDef::RegenerationBan(ban) => {
                         // In the words of the text that gave it (CR 612.3).
                         let text = granted_text(q, cards, source, &chars, slot);
-                        (ban.rule)(&Given::worded(q, text), &StaticAsker::new(q, source, q.controller(source), None), id)
+                        let instance = AbilityInstance { ability, acquisition: crate::layers::instance(cards, q.state(), q.events(), source, &chars, slot) };
+                        (ban.rule)(&Given::worded(q, text), &StaticAsker::of(q, Asker::ability(source, q.controller(source), instance, None)), id)
                     }
                     _ => false,
                 }
@@ -1722,18 +1758,17 @@ pub(crate) fn granted_text(q: &dyn Query, cards: &CardTable, id: ObjectId, chars
 /// Reads only sources actually on the battlefield; copies and component links count,
 /// and a source that lost all its abilities does not. No candidate list is allocated.
 pub(crate) fn skips_step(cx: &Cx, player: PlayerId, step: Step) -> bool {
-    sources(cx, &[RuleList::SkipSteps]).any(|(source, controller, def, by)| {
-        let asker = StaticAsker::new(cx, source, controller, by);
-        def.skip_steps.iter().any(|rule| rule.step == step && (rule.applies)(cx, &asker, player))
+    sources(cx, &[RuleList::SkipSteps]).any(|t| {
+        t.def.skip_steps.iter().enumerate().any(|(k, rule)| rule.step == step && (rule.applies)(cx, &t.asker(cx, RuleList::SkipSteps, k), player))
     })
 }
 
 /// Materialize complete-declaration restrictions from live static sources.
 pub fn combat_groups(cx: &Cx, role: CombatRole, eligible: &[ObjectId]) -> Vec<CombatGroup> {
     let mut groups: Vec<CombatGroup> = Vec::new();
-    for (source, controller, def, by) in sources(cx, &[RuleList::CombatGroups]) {
-        let asker = StaticAsker::new(cx, source, controller, by);
-        for rule in def.combat_groups.iter().filter(|r| r.role == role) {
+    for t in sources(cx, &[RuleList::CombatGroups]) {
+        for (k, rule) in t.def.combat_groups.iter().enumerate().filter(|(_, r)| r.role == role) {
+            let asker = t.asker(cx, RuleList::CombatGroups, k);
             let subjects: Vec<ObjectId> = match rule.about {
                 None => eligible.to_vec(),
                 Some(about) => eligible.iter().copied().filter(|&id| about(cx, &asker, id)).collect(),
@@ -1755,16 +1790,18 @@ pub fn combat_groups(cx: &Cx, role: CombatRole, eligible: &[ObjectId]) -> Vec<Co
 mod tests {
     /// Every rule of this file is asked by a `StaticAsker`, so that it reads its own text though an ability of its source is
     /// being announced, paid for or resolved (CR 612.3, 113.7a): a rule asked by a bare `Asker` would read that ability's
-    /// words in silence. A bare one is only made for a list of who is asked later (`attack_restrictors`), each then asked
-    /// `StaticAsker::of`, or for a resolved effect, which reads the words it was made with (`WithWords::effect`).
+    /// words in silence. A bare one is only made for a resolved effect, which reads the words it was made with
+    /// (`WithWords::effect`, `lasting_asker`), or to name what is asking (`Asker::asks`).
     #[test]
     fn a_rule_is_asked_in_its_own_text() {
         let file = include_str!("static_rules.rs");
         let (_, rules) = file.split_once("\n/// The permanents with a static ability of one of these kinds").expect("the first of the rules");
         let (rules, _) = rules.split_once("#[cfg(test)]").expect("this module");
         for line in rules.lines().map(str::trim) {
-            let bare = line.replace("StaticAsker::", "").contains("Asker::new(") || line.contains("Asker {");
-            let allowed = line.contains("StaticAsker::of(q, Asker {") || line.contains("(Asker {") || line.contains("(&reads, &Asker::new(");
+            let made = ["Asker::new(", "Asker::ability(", "Asker::asking(", "Asker::rule(", "plain_asker("];
+            let bare = made.iter().any(|m| line.replace("StaticAsker::", "").contains(m)) || line.contains("Asker {") && !line.contains("-> Asker {");
+            // A `StaticAsker` made of one, a rule's place asked for (`block_cost_asks`), or a resolved effect's (`lasting_asker`).
+            let allowed = line.contains("StaticAsker::of(q, Asker") || line.contains(".asks()") || line.contains("lasting_instance(q, kind, card, k)");
             assert!(!bare || allowed, "asked by a bare `Asker`, not a `StaticAsker`: {line}");
         }
     }

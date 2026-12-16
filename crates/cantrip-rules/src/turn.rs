@@ -580,7 +580,8 @@ pub fn opening(cx: &mut Cx) -> R<Flow> {
                 break;
             }
             let Some(action) = cx.card(cx.s().obj(card).card).opening_hand else { continue };
-            if !(action.condition)(cx, &Asker { instance: None, source: card, controller: p, by: None, spell: false }) {
+            let asker = Asker::rule(cx.cards(), cx.s(), card, p, None, cx.s().obj(card).card, RuleList::OpeningHand, 0);
+            if !(action.condition)(cx, &asker) {
                 continue;
             }
             if !matches!(cx.ask_rule(p, RequestKind::May { source: card, purpose: Purpose::Ask(&BEGIN_ON_BATTLEFIELD) })?, Some(Answer::Yes)) {
@@ -840,19 +841,20 @@ fn skip_draw_step(cx: &mut Cx, player: PlayerId) -> R<bool> {
     // Each definition of each permanent the player controls with such a rule, a merged permanent's other components'
     // among them (CR 702.140e), each asked as its own card's; a permanent that lost all its abilities has none
     // (CR 613.1f). An empty list allocates nothing.
-    let optional: Vec<(ObjectId, Option<Linked>, &'static StepBeginRule)> = cx.s().battlefield().iter()
+    let optional: Vec<(ObjectId, Option<Linked>, CardId, usize, &'static StepBeginRule)> = cx.s().battlefield().iter()
         .filter(|&&id| cx.s().obj(id).controller == player)
         .flat_map(|&id| cx.cards().texts_linked(cx.s(), id).map(move |(card, by)| (id, card, by)))
-        .flat_map(|(id, card, by)| cx.card(card).step_begin.iter().map(move |rule| (id, by, rule)))
-        .filter(|&(id, _, _)| !cx.lost_all_abilities(id))
+        .flat_map(|(id, card, by)| cx.card(card).step_begin.iter().enumerate().map(move |(k, rule)| (id, by, card, k, rule)))
+        .filter(|&(id, ..)| !cx.lost_all_abilities(id))
         .collect();
-    for (id, by, rule) in optional {
+    for (id, by, card, k, rule) in optional {
         if !live_as_asked(cx, id) {
             continue;
         }
         if cx.ask_rule(player, RequestKind::May { source: id, purpose: Purpose::Ask(rule.question) })? == Some(Answer::Yes) {
             // A replacement effect's own doing, its controller's (CR 609.1, 614.10).
-            cx.acting_as(player, |cx| (rule.on_skip)(cx, &Asker { instance: None, source: id, controller: player, by, spell: false }))?;
+            let asker = Asker::rule(cx.cards(), cx.s(), id, player, by, card, RuleList::StepBegin, k);
+            cx.acting_as(player, |cx| (rule.on_skip)(cx, &asker))?;
             return Ok(true);
         }
     }
@@ -917,8 +919,8 @@ fn turn_skip(cx: &mut Cx, player: PlayerId) -> R<Option<TurnSkip>> {
         }
         let controller = cx.s().obj(id).controller;
         for (card, by) in cx.cards().texts_linked(cx.s(), id) {
-            let asker = Asker { instance: None, source: id, controller, by, spell: false };
-            for rule in cx.card(card).turn_begin {
+            for (k, rule) in cx.card(card).turn_begin.iter().enumerate() {
+                let asker = Asker::rule(cx.cards(), cx.s(), id, controller, by, card, RuleList::TurnBegin, k);
                 // "You may skip that turn": a turn of its controller's own.
                 if (rule.question.is_some() && controller != player) || !(rule.applies)(&*cx, &asker, turn) {
                     continue;
@@ -998,7 +1000,7 @@ fn apply_turn_skip(cx: &mut Cx, skip: TurnSkip) -> R<()> {
 }
 
 /// A permanent whose ability untaps permanents during other players' untap steps, with its controller and that definition of it.
-type UntapsInOthers = (ObjectId, PlayerId, &'static CardDef, Option<Linked>);
+type UntapsInOthers = crate::static_rules::RuleText;
 
 /// What `active` has untap in their untap step (`untap_step`), and the other players' permanents that untap something then.
 fn untapping_now(cx: &mut Cx, active: PlayerId) -> R<(Vec<ObjectId>, Vec<UntapsInOthers>)> {
@@ -1011,9 +1013,8 @@ fn untapping_now(cx: &mut Cx, active: PlayerId) -> R<(Vec<ObjectId>, Vec<UntapsI
         if obj.controller != active {
             // A merged permanent has its other components' rules too (CR 702.140e).
             for (card, by) in cx.cards().texts_linked(cx.s(), id) {
-                let def = cx.card(card);
-                if !def.untap_in_others_untap_steps.is_empty() {
-                    others.push((id, obj.controller, def, by));
+                if !cx.card(card).untap_in_others_untap_steps.is_empty() {
+                    others.push(crate::static_rules::RuleText::of(cx, id, card, by));
                 }
             }
             continue;
@@ -1054,16 +1055,15 @@ fn untap_all(cx: &mut Cx, active: PlayerId) -> R<()> {
     // A permanent of a player who isn't active is outside "doesn't untap during its controller's untap step" (CR 502.3,
     // 701.43a); a stun counter still replaces its untap (CR 122.1d, `ops::untap`). A source that has lost all its
     // abilities has no such rule (CR 613.1f).
-    others.retain(|&(id, _, _, _)| !cx.lost_all_abilities(id));
+    others.retain(|t| !cx.lost_all_abilities(t.id));
     if !others.is_empty() {
         for id in cx.s().battlefield().to_vec() {
             let obj = cx.s().obj(id);
             if obj.controller == active || !obj.tapped || obj.marks.exerted_by & (1 << active.0) != 0 {
                 continue;
             }
-            if others.iter().any(|&(source, controller, def, by)| {
-                let asker = Asker { instance: None, source, controller, by, spell: false };
-                def.untap_in_others_untap_steps.iter().any(|rule| rule(&*cx, &asker, id))
+            if others.iter().any(|t| {
+                t.def.untap_in_others_untap_steps.iter().enumerate().any(|(k, rule)| rule(&*cx, &t.plain_asker(&*cx, RuleList::UntapInOthersUntapSteps, k), id))
             }) {
                 untapping.push(id);
             }
@@ -1291,7 +1291,7 @@ fn attackers_to_declare(cx: &mut Cx, active: PlayerId) -> Option<(RequestKind, V
         for &creature in &eligible {
             if summoning_sick(cx.cards(), cx.s(), &cx.g.log, creature) {
                 for &defender in &targets {
-                    if !sources.iter().any(|(asker, def)| def.attacks_as_though_haste.iter().any(|rule| rule(cx, asker, creature, defender)))
+                    if !sources.iter().any(|t| t.def.attacks_as_though_haste.iter().enumerate().any(|(k, rule)| rule(cx, &t.asker(cx, RuleList::AttacksAsThoughHaste, k), creature, defender)))
                         && !barred.contains(&(creature, defender)) {
                         barred.push((creature, defender));
                     }
@@ -1394,7 +1394,7 @@ fn declare_attackers(cx: &mut Cx) -> R<()> {
                     AttackOption::Enlist => (&ENLIST_COST, Some(o.tapped)),
                     AttackOption::Exert => (&EXERT_COST, None),
                 };
-                fixed.push(crate::static_rules::LockedAttackPayment { source: o.attacker, attacker: o.attacker, chosen, by: None, cost: *cost, grouped_attackers: Vec::new(), group_rule: None });
+                fixed.push(crate::static_rules::LockedAttackPayment { source: o.attacker, asks: Asking::Ability(o.asks), attacker: o.attacker, chosen, by: None, cost: *cost, grouped_attackers: Vec::new(), group_rule: None });
             }
         }
         // CR 508.1h: the total cost to attack, locked in now; mana abilities activated while paying it (CR 508.1i) change
@@ -1482,6 +1482,8 @@ struct AttackOptionPaid {
     option: AttackOption,
     ability: AbilityRef,
     instance: u8,
+    /// The ability itself, the cost's asker as it is paid (`LockedAttackPayment::asks`).
+    asks: AbilityInstance,
     tapped: ObjectId,
 }
 
@@ -1495,19 +1497,19 @@ fn choose_attack_options(cx: &mut Cx, active: PlayerId, attacks: &[(ObjectId, Ta
     let mut paid: Vec<AttackOptionPaid> = Vec::new();
     for &(attacker, _) in attacks {
         let chars = cx.chars(attacker);
-        let offered: Vec<(AbilityRef, u8, AttackOption)> = chars
+        let offered: Vec<(AbilityRef, u8, AbilityInstance, AttackOption)> = chars
             .abilities()
             .enumerate()
             .filter_map(|(nth, a)| match cx.cards().ability(a) {
-                AbilityDef::Triggered(t) => t.attack_option.filter(|_| {
-                    t.attack_condition.is_none_or(|condition| {
-                        condition(cx, &cx.triggered_asker(attacker, active, &chars, nth, a))
-                    })
-                }).map(|o| (a, chars.instance(nth), o)),
+                AbilityDef::Triggered(t) => t.attack_option.and_then(|o| {
+                    let (instance, by) = cx.triggered_instance(attacker, &chars, nth, a);
+                    t.attack_condition.is_none_or(|condition| condition(cx, &Asker::ability(attacker, active, instance, by)))
+                        .then_some((a, chars.instance(nth), instance, o))
+                }),
                 _ => None,
             })
             .collect();
-        for (ability, instance, option) in offered {
+        for (ability, instance, asks, option) in offered {
             let tapped = match option {
                 AttackOption::Exert => {
                     let ask = RequestKind::May { source: attacker, purpose: Purpose::Ask(&EXERT_IT) };
@@ -1534,7 +1536,7 @@ fn choose_attack_options(cx: &mut Cx, active: PlayerId, attacks: &[(ObjectId, Ta
                     }
                 }
             };
-            paid.push(AttackOptionPaid { attacker, option, ability, instance, tapped });
+            paid.push(AttackOptionPaid { attacker, option, ability, instance, asks, tapped });
         }
     }
     Ok(paid)
@@ -1661,8 +1663,8 @@ pub(crate) fn can_block(cx: &Cx, blocker: ObjectId, attacker: ObjectId, rule_sou
         let mut walks = a.keywords;
         for &source in rule_sources {
             for (card, by) in cx.cards().texts_linked(cx.s(), source) {
-                let asker = Asker { instance: None, source, controller: cx.s().obj(source).controller, by, spell: false };
-                for exception in cx.card(card).landwalk_exceptions {
+                for (k, exception) in cx.card(card).landwalk_exceptions.iter().enumerate() {
+                    let asker = Asker::rule(cx.cards(), cx.s(), source, cx.s().obj(source).controller, by, card, RuleList::LandwalkExceptions, k);
                     walks.0 &= !(exception(cx, &asker, blocker, attacker)).for_effect().0;
                 }
             }
@@ -1726,8 +1728,10 @@ pub(crate) fn block_capacity(cx: &Cx, blocker: ObjectId, rule_sources: &[ObjectI
     });
     let chars = cx.chars(blocker);
     let abilities = chars.abilities.iter().enumerate().filter_map(|(slot, ability)| {
-        if let AbilityDef::BlockAllowance(def) = cx.cards().ability((*ability)?) {
-            let asker = Asker::new(blocker, cx.controller(blocker));
+        let ability = (*ability)?;
+        if let AbilityDef::BlockAllowance(def) = cx.cards().ability(ability) {
+            let acquisition = layers::instance(cx.cards(), cx.s(), &cx.g.log, blocker, &chars, slot);
+            let asker = Asker::ability(blocker, cx.controller(blocker), AbilityInstance { ability, acquisition }, None);
             // A given one in the words of the text that gave it (CR 612.3).
             let amount = |amount: fn(&dyn Query, &Asker) -> u32| {
                 amount(&crate::resolve::Given::worded(cx, crate::static_rules::granted_text(cx, cx.cards(), blocker, &chars, slot)), &asker)
@@ -1745,7 +1749,8 @@ pub(crate) fn block_capacity(cx: &Cx, blocker: ObjectId, rule_sources: &[ObjectI
         let rule = cx.card(card).lasting_rules.get(index as usize)?;
         let LastingRuleKind::AdditionalBlocks(amount) = rule.rule else { return None };
         let reads = cast::as_cast::WithWords::effect(cx, effect);
-        (rule.applies)(&reads, &Asker::new(effect.source, effect.controller), about, blocker).then_some(BlockCapacity::Additional(amount))
+        let asker = crate::static_rules::lasting_asker(cx, effect, RuleList::LastingRules, card, usize::from(index));
+        (rule.applies)(&reads, &asker, about, blocker).then_some(BlockCapacity::Additional(amount))
     });
     BlockCapacity::total(resolved.chain(statics).chain(abilities).chain(generated).chain(lasting))
 }
@@ -2125,19 +2130,21 @@ fn declare_paid_blocks(
         return Ok(Asked::Declared(blocks));
     }
     // The payment is shown as for the first permanent asking it, and for the creatures whose blocks cost something.
-    let mut source = ObjectId::NONE;
+    let mut source = None;
     let mut blockers: Vec<ObjectId> = Vec::new();
     for &(b, a) in &blocks {
         if let Some(c) = costs.costs.iter().find(|c| c.blocker == b && c.attacker == a) {
-            if source == ObjectId::NONE {
-                source = c.source;
+            if source.is_none() {
+                source = Some(c);
             }
             if !blockers.contains(&b) {
                 blockers.push(b);
             }
         }
     }
-    match pay::executor::pay_combat_costs(cx, defender, source, total, &[], &[], &blockers) {
+    // A cost to block is asked as the static ability that imposes it, and the total as the first's.
+    let source = source.and_then(|c| crate::static_rules::block_cost_asks(cx, c).map(|asks| (c.source, asks)));
+    match source.map_or(Err(Stop::Cancel), |source| pay::executor::pay_combat_costs(cx, defender, source, total, &[], &[], &blockers)) {
         Ok(()) => {
             crate::takeback::finished(cx.g, since);
             Ok(Asked::Declared(blocks))
@@ -2281,7 +2288,8 @@ fn blocks_instead(
         .map(|id| (id, block_capacity(cx, id, rule_sources)))
         .collect();
     let over = DefendingCreatures { defender, attackers: defended, creatures };
-    let named = (instead.blocks)(cx, &Asker::new(effect.source, effect.controller), &over)?;
+    let asker = crate::static_rules::lasting_asker(cx, effect, RuleList::BlockersInstead, card, usize::from(index));
+    let named = (instead.blocks)(cx, &asker, &over)?;
     blocks_named(cx, defender, attackers, allowed, rule_sources, &named)
 }
 

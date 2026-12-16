@@ -72,7 +72,8 @@ impl<'a> ActivationRow<'a> {
     #[allow(clippy::too_many_arguments)]
     fn of(cx: &'a Cx<'a>, advice: &'a Advice, player: PlayerId, source: ObjectId, index: u8, ability: AbilityRef, def: &'a ActivatedDef, base: ManaCost) -> Self {
         let by = cx.link_of_nth(source, index as usize);
-        let asker = Asker { instance: None, source, controller: player, by, spell: false };
+        let instance = AbilityInstance { ability, acquisition: instance_nth(cx, source, &cx.chars(source), index as usize) };
+        let asker = Asker::ability(source, player, instance, by);
         let x_mana = x_mana(def.x_mana, || Query::words(cx, source));
         ActivationRow { cx, sources: advice.sources(), player, costed: Costed::Ability(source, ability, by), asker, def, x_mana, base }
     }
@@ -235,7 +236,7 @@ fn cast_looks_payable(advice: &Advice, player: PlayerId, option: &ActionOption, 
         let plain = advice.available(cx, player);
         // The permanents its costs tap are kept for them out of what pays its mana (Sephara's fliers, `Claim`); the artifacts
         // and creatures a waterbend cost paid instead of its mana cost may tap (CR 701.67a-b).
-        let claims = claims_of(&[&parts.way, &parts.owed[0], &parts.owed[1]], card, None);
+        let claims = claims_of(&[&parts.way, &parts.owed[0], &parts.owed[1]], Asker::spell(card, player));
         let claimed = if claims.is_empty() { None } else { plain.claiming(cx, player, &claims, spell_may_tap(cx, &plain, player, card, parts.def)) };
         let bent = terms.waterbend.then(|| claimed.as_ref().unwrap_or(&plain).tapping(cx, player, TapFor::bending(total.mana.generic)));
         let a = bent.as_ref().or(claimed.as_ref()).unwrap_or(&plain);
@@ -305,11 +306,12 @@ fn activation_looks_payable(advice: &Advice, player: PlayerId, option: &ActionOp
         // 605.3b), nor what else the cost taps; the creatures or artifacts a waterbend cost or Heirloom Epic's taps.
         let plain = advice.available(cx, player);
         let bend = def.cost.mana.generic + u32::from(def.cost.mana.x) * u32::from(def.x_cant_be_zero);
-        let own = activation_available(cx, player, source, def, bend, || &plain);
+        let instance = AbilityInstance { ability, acquisition: instance_nth(cx, source, &chars, index) };
+        let own = activation_available(cx, player, source, instance, def, bend, || &plain);
         let a = own.as_ref().unwrap_or(&plain);
         let x_cost = def.cost.mana.x > 0;
         let payment = ability_payment(cx, source, &chars, def.equip, x_cost);
-        let any = activation_any(cx, player, source, def.equip, x_cost, AbilityInstance { ability, acquisition: instance_nth(cx, source, &chars, index) });
+        let any = activation_any(cx, player, source, def.equip, x_cost, instance);
         let totals = totals(&costs);
         ways.iter().any(|way| {
             let with: Vec<(ManaCost, u32)> = totals.iter().map(|&(mana, life)| (mana.plus(way), life)).collect();
@@ -548,10 +550,10 @@ pub fn replaced_mana_yields(advice: &Advice, player: PlayerId, source: ObjectId,
     if !def.is_mana_ability() || !def.cost.taps() || def.colors_from_sacrifice || def.adds.0.iter().all(|&n| n == 0) && def.adds_any == 0 && !matches!(def.mana_capability, Some(ManaCapability::FiniteBundles(..))) {
         return None;
     }
-    advice.with(|cx| replaced_mana_yields_in(cx, player, source, index, def))
+    advice.with(|cx| replaced_mana_yields_in(cx, player, source, ability, index, def))
 }
 
-fn replaced_mana_yields_in(cx: &Cx, player: PlayerId, source: ObjectId, index: u8, def: &ActivatedDef) -> Option<Vec<(Option<Mana>, Vec<ManaPool>)>> {
+fn replaced_mana_yields_in(cx: &Cx, player: PlayerId, source: ObjectId, ability: AbilityRef, index: u8, def: &ActivatedDef) -> Option<Vec<(Option<Mana>, Vec<ManaPool>)>> {
     let _text = ability_text(cx, source, index as usize);
     // Asked as the ability it is (CR 607.5): one an effect gave the source reads only its own links.
     let by = cx.link_of_nth(source, index as usize);
@@ -568,7 +570,7 @@ fn replaced_mana_yields_in(cx: &Cx, player: PlayerId, source: ObjectId, index: u
         }
         return changed.then_some(vec![(None, pools)]);
     }
-    let types = if def.adds_any > 0 { any_types(cx, source, player, def, by) } else { 0 };
+    let types = if def.adds_any > 0 { any_types(cx, source, player, def, by, ability, index as usize) } else { 0 };
     let restriction = def.restricted.map(|r| restriction_from(cx, source, r, by));
     let choices: Vec<Option<Mana>> =
         if def.adds_any > 0 && types != 0 { Mana::ALL.into_iter().filter(|&m| types & (1 << m as u8) != 0).map(Some).collect() } else { vec![None] };

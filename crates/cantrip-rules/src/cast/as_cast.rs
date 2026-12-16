@@ -65,7 +65,7 @@ pub(crate) struct SpellsAsCast {
     /// The card types an effect lets the player cast as though they had flash (`static_rules::flash_types`), and the
     /// permanents whose static abilities may let them (`static_rules::flash_granters`).
     flash_types: TypeSet,
-    granters: Vec<(ObjectId, PlayerId, &'static CardDef, Option<Linked>)>,
+    granters: Vec<crate::static_rules::RuleText>,
     /// Each card and face (`None`: the card itself) judged: whether a permission lets it be cast as though it had flash, and
     /// the characteristics of the spell, where they are not those of the card where it is.
     flash: Vec<(SpellFace, bool)>,
@@ -631,7 +631,7 @@ fn allowed_with_some_x_as_cast(cx: &Cx, player: PlayerId, card: ObjectId, def: &
     let least_mana_value = cx.mana_value(card);
     let most = MOST_MANA_VALUE_TRIED.saturating_sub(least_mana_value) / per;
     let most = x_bound(cx, player, card, cost, per, &[], 0).map_or(most, |payable| most.min(payable));
-    let asker = Asker { instance: None, source: card, controller: player, by: None, spell: true };
+    let asker = Asker::spell(card, player);
     crate::x_rules::values(cx, &asker, def.x_rule, &[], least_x(def.x_cant_be_zero), most)
         .take_while(|&n| n <= most)
         .any(|n| if n == 0 { at_zero } else { allowed(&WithX { q: cx, spell: card, more: per * n, read: std::cell::Cell::new(false) }) })

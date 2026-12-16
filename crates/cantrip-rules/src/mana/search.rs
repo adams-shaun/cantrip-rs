@@ -1093,10 +1093,14 @@ fn flex_pays(unpaid: &[u32; 64], flex: &[u32; 64]) -> bool {
     true
 }
 
-/// The colors a mana ability's "mana of any color" may be: those it names, or all five.
-pub(crate) fn any_types(cx: &Cx, id: ObjectId, player: PlayerId, def: &ActivatedDef, by: Option<Linked>) -> u8 {
+/// The colors a mana ability's "mana of any color" may be: those it names, or all five. `def` is `ability`, the `nth` of `id`'s
+/// abilities, asked as itself (`instance_nth`) where its colors are its to say.
+pub(crate) fn any_types(cx: &Cx, id: ObjectId, player: PlayerId, def: &ActivatedDef, by: Option<Linked>, ability: AbilityRef, nth: usize) -> u8 {
     match def.colors_from {
-        Some(from) => from(cx, &Asker { instance: None, source: id, controller: player, by, spell: false }).0,
+        Some(from) => {
+            let instance = AbilityInstance { ability, acquisition: crate::activate::instance_nth(cx, id, &cx.chars(id), nth) };
+            from(cx, &Asker::ability(id, player, instance, by)).0
+        }
         None if def.colors.is_empty() => ANY_COLOR,
         None => def.colors.0,
     }

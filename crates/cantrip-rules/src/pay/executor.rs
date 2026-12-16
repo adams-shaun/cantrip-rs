@@ -21,7 +21,7 @@ use crate::pay::window::{mana_activation_window, sacrificed_names};
 pub(crate) enum PaymentScope {
     Spell,
     Resolution { payment: u32, asker: Asker },
-    Combat { payment: u32, payer: PlayerId, attacker: ObjectId, by: Option<Linked> },
+    Combat { payment: u32, payer: PlayerId, attacker: ObjectId, by: Option<Linked>, asks: Asking },
     Ability { serial: u32, linked: Linked, paid: Option<CostFor>, asker: Asker, granter: Option<ObjectId> },
     ManaAbility { linked: Linked, asker: Asker, granter: Option<ObjectId>, colors: Option<(usize, Option<Color>, bool)> },
     /// A special action from an ability of `asker`'s source (CR 116.2): no ability is activated, so nothing on the stack and no
@@ -52,13 +52,14 @@ impl PaymentScope {
             _ => false,
         })
     }
-    /// What a part of a cost of `source`'s paid by `player` is asked as: the spell or the ability it is the cost of. A cost to
-    /// attack is a static ability's, which has no place in an ability list to name it by yet (`docs/payment-design.md`, stage 7).
+    /// What a part of a cost of `source`'s paid by `player` is asked as: the spell or the ability it is the cost of; a cost to
+    /// attack or block, the static ability that imposes it (by its place in its source's text) or the attacker's own ability
+    /// that offers it (enlist, exert).
     fn asker(self, source: ObjectId, player: PlayerId) -> Asker {
         match self {
             Self::Spell => Asker::spell(source, player),
             Self::Ability { asker, .. } | Self::ManaAbility { asker, .. } | Self::Resolution { asker, .. } | Self::SpecialAction { asker } => asker,
-            Self::Combat { by, .. } => Asker { by, ..Asker::new(source, player) },
+            Self::Combat { by, asks, .. } => Asker::asking(source, player, asks, by),
         }
     }
     /// The permanent that gave the ability being paid for, where one did (CR 201.5a): what "Sacrifice [the card that gives this
@@ -105,12 +106,15 @@ enum SourceText {
     Own,
     /// A cost added to it (CR 601.2f), by where it comes from.
     Extra(CostOrigin),
+    /// An additional cost a static ability of another permanent applies to it (CR 118.8, `CardDef::cost_additions`), asked as
+    /// that ability: the words of that permanent's text name what pays it (CR 612).
+    Imposed(Asker),
     /// An optional cost an ability of `giver` gives it (CR 702.153b).
     Granted(AbilityRef, ObjectId),
     /// The life of Phyrexian mana symbols (CR 107.4f).
     ManaCost,
     /// The static source and the attack for which this separate fixed cost is due.
-    Combat { source: ObjectId, attacker: ObjectId, by: Option<Linked> },
+    Combat { source: ObjectId, attacker: ObjectId, by: Option<Linked>, asks: Asking },
 }
 
 /// The permanents the steps of `remaining` other than the one at `except` chose before the payment began (an enlist
@@ -156,17 +160,17 @@ impl SpellPayment<'_> {
 impl SpellPayment<'_> {
     fn context(&self, source: ObjectId, scope: PaymentScope) -> (ObjectId, PaymentScope) {
         match (self.source_text(), scope) {
-            (SourceText::Combat { source, attacker, by }, PaymentScope::Combat { payment, payer, .. }) =>
-                (source, PaymentScope::Combat { payment, payer, attacker, by }),
+            (SourceText::Combat { source, attacker, by, asks }, PaymentScope::Combat { payment, payer, .. }) =>
+                (source, PaymentScope::Combat { payment, payer, attacker, by, asks }),
             _ => (source, scope),
         }
     }
-    /// What it is asked as: the spell or ability `source` paid for, as `scope` says, or the permanent whose static ability applied
-    /// it, where it is such an additional cost (CR 118.8, `CardDef::cost_additions`) - the words of that permanent's text name
-    /// what pays it (CR 612).
+    /// What it is asked as: the spell or ability `source` paid for, as `scope` says, or the static ability that applied it, where
+    /// it is such an additional cost (CR 118.8, `CardDef::cost_additions`) - the words of that permanent's text name what pays it
+    /// (CR 612).
     fn asker(&self, source: ObjectId, scope: PaymentScope, player: PlayerId) -> Asker {
         match self {
-            Self::Part { origin: CostOrigin::Imposed(by), .. } => Asker::new(*by, player),
+            Self::Part { source_text: SourceText::Imposed(asker), .. } => *asker,
             _ => scope.asker(source, player),
         }
     }
@@ -174,7 +178,7 @@ impl SpellPayment<'_> {
     /// Until the guard drops, what is asked of it reads its own text: the permanent's whose static ability applied it, where
     /// it is such an additional cost (`asker`), and nothing changes for any other part.
     fn text<'c>(&self, cx: &'c Cx) -> Option<OthersText<'c>> {
-        matches!(self, Self::Part { origin: CostOrigin::Imposed(_), .. }).then(|| cx.others_text())
+        matches!(self, Self::Part { source_text: SourceText::Imposed(_), .. }).then(|| cx.others_text())
     }
 
     /// Which part of the total cost it comes from, for its label (`source_label`).
@@ -206,6 +210,7 @@ fn source_label(cx: &Cx, scope: PaymentScope, permission: Option<Grant>, name: &
             CostOrigin::Imposed(by) => format!("additional cost from {}", cx.chars(by).name),
             _ => format!("cost of {name}"),
         },
+        SourceText::Imposed(asker) => format!("additional cost from {}", cx.chars(asker.source).name),
         SourceText::Granted(ability, giver) => format!("{}: {}", cx.chars(giver).name, cx.cards().ability(ability).text()),
         SourceText::ManaCost => format!("mana cost of {name}"),
         SourceText::Combat { source, attacker, .. } => format!("{} attacking — {}", cx.chars(attacker).name, cx.chars(source).name),
@@ -947,7 +952,8 @@ pub(crate) struct Bill<'a> {
     /// The permanents `cost` takes, where they were chosen before: those a mana ability's option names.
     pub chosen: &'a [ObjectId],
     /// The costs added to it (CR 601.2f).
-    pub extra: &'a [(CostOrigin, Cost)],
+    /// Each with what it is asked as where that is not the spell or ability itself (`SourceText::Imposed`).
+    pub extra: &'a [(CostOrigin, Cost, Option<Asker>)],
     /// The optional costs abilities give it that its controller chose to pay (CR 601.2b), each with the ability and its giver.
     pub options: &'a [(CostOrigin, Cost, (AbilityRef, ObjectId))],
     /// What lets the spell be cast.
@@ -998,7 +1004,7 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
     let &Bill { player, source: spell, scope, cost, chosen, extra, options, permission, mana: owed, helpers, life, x, lessened, combat } = bill;
     // A cost joined with more than a cost holds (`Cost::overflowed`) is not all it asks: it can't be paid, and the action is
     // taken back (CR 734.1), never paid as less.
-    if cost.overflowed() || extra.iter().any(|(_, c)| c.overflowed()) || options.iter().any(|(_, c, _)| c.overflowed())
+    if cost.overflowed() || extra.iter().any(|(_, c, _)| c.overflowed()) || options.iter().any(|(_, c, _)| c.overflowed())
         || combat.iter().any(|c| c.cost.overflowed())
     {
         return Err(Stop::Cancel);
@@ -1008,16 +1014,17 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
     append_fixed_payments(&mut remaining, CostOrigin::CastingWay, 0, cost, chosen, lessened, SourceText::Own, x, crafting);
     // A cost added to it is told apart from its own by where it comes from (`CostOrigin`), as its receipts are; the way chosen to
     // pay an ability's cost (`ActivatedDef::cost_choice`) is of its own cost, its parts after the others (`SpellPayment::Part`).
-    for (origin, part) in extra {
+    for (origin, part, asker) in extra {
         let first = if *origin == CostOrigin::CastingWay { cost.parts.iter().count() } else { 0 };
-        append_fixed_payments(&mut remaining, *origin, first, part, &[], lessened, SourceText::Extra(*origin), x, crafting);
+        let text = asker.map_or(SourceText::Extra(*origin), SourceText::Imposed);
+        append_fixed_payments(&mut remaining, *origin, first, part, &[], lessened, text, x, crafting);
     }
     for (origin, part, (ability, giver)) in options {
         append_fixed_payments(&mut remaining, *origin, 0, part, &[], lessened, SourceText::Granted(*ability, *giver), x, crafting);
     }
     // Each cost to attack or block is told apart by its attacker and the permanent that imposes it, as its receipts are.
     for payment in combat {
-        let text = SourceText::Combat { source: payment.source, attacker: payment.attacker, by: payment.by };
+        let text = SourceText::Combat { source: payment.source, attacker: payment.attacker, by: payment.by, asks: payment.asks };
         let start = remaining.len();
         append_fixed_payments(&mut remaining, CostOrigin::PrintedAdditional, 0, &payment.cost, payment.chosen.as_slice(), &[], text, 0, false);
         if !payment.grouped_attackers.is_empty() {
@@ -1259,8 +1266,8 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
                 let chose = does.chooses_only().then(|| cards.first().copied()).flatten();
                 // A cost to attack grouped for several attacks pays for each of them with its own permanents (CR 508.1h).
                 let scopes: Vec<PaymentScope> = match (scope, combat_attackers) {
-                    (PaymentScope::Combat { payment, payer, by, .. }, Some(attackers)) => (0..cards.len())
-                        .map(|index| attackers.get(index).map_or(scope, |&attacker| PaymentScope::Combat { payment, payer, attacker, by }))
+                    (PaymentScope::Combat { payment, payer, by, asks, .. }, Some(attackers)) => (0..cards.len())
+                        .map(|index| attackers.get(index).map_or(scope, |&attacker| PaymentScope::Combat { payment, payer, attacker, by, asks }))
                         .collect(),
                     _ => Vec::new(),
                 };
@@ -1371,7 +1378,7 @@ pub(crate) fn pay_bill(cx: &mut Cx, bill: &Bill) -> R<Paid> {
 /// player gives it up. It contains {X} where a cost to attack or block in it does (CR 107.3c: Sphere of Safety's "{X} for each of
 /// those creatures, where X is ..."), an {X} the text defines (`ManaCost::defined_x`): the mana for costs that contain {X} may
 /// pay it (CR 106.6), and the total is paid as the generic mana it comes to (`ManaCost::comes_to`).
-pub(crate) fn pay_combat_costs(cx: &mut Cx, player: PlayerId, source: ObjectId, total: ManaCost, fixed: &[static_rules::LockedAttackPayment], attackers: &[ObjectId], blockers: &[ObjectId]) -> R<()> {
+pub(crate) fn pay_combat_costs(cx: &mut Cx, player: PlayerId, (source, asks): (ObjectId, Asking), total: ManaCost, fixed: &[static_rules::LockedAttackPayment], attackers: &[ObjectId], blockers: &[ObjectId]) -> R<()> {
     let purpose = Paying::Other { x_cost: total.x > 0 };
     let mut total = total.comes_to();
     let life = if total.has_phyrexian() { announce_life_for(cx, player, source, &mut total, AnyMana::No, None, Some(purpose), true)? } else { 0 };
@@ -1382,7 +1389,7 @@ pub(crate) fn pay_combat_costs(cx: &mut Cx, player: PlayerId, source: ObjectId, 
     if !fixed.is_empty() {
         cx.record(Event::CombatPaymentBegan { payment, payer: player });
     }
-    let scope = PaymentScope::Combat { payment, payer: player, attacker: ObjectId::NONE, by: None };
+    let scope = PaymentScope::Combat { payment, payer: player, attacker: ObjectId::NONE, by: None, asks };
     let helpers = Helpers { attackers, blockers, purpose, life, ..Helpers::NONE };
     pay_bill(cx, &Bill { life, combat: fixed, ..Bill::of(player, source, scope, &Cost::NONE, total, &helpers) })?;
     Ok(())

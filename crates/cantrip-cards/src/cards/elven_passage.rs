@@ -7,7 +7,7 @@ use cantrip_oracle as oracle;
 /// to untap if one arrived.
 fn fetch_and_maybe_untap(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let arrived = lands::fetch_basic_land_to_battlefield(g, item.controller, item.object, true)?;
-    if behold::on_resolution(g, item.controller, item.object, behold::elf, "Elf")? {
+    if behold::on_resolution(g, item, behold::elf, "Elf")? {
         g.untap_together(&arrived);
     }
     Ok(())

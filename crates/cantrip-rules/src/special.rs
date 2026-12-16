@@ -40,7 +40,10 @@ pub(crate) fn take_companion_option(cx: &Cx, player: PlayerId, options: &mut Vec
 /// The special action (CR 116.2g): {3} paid, and the card put into its owner's hand from outside the game (CR 400.11b), where
 /// it stays in the game until it ends (CR 702.139c).
 pub(crate) fn take_companion(cx: &mut Cx, player: PlayerId, card: ObjectId) -> R<()> {
-    let scope = PaymentScope::SpecialAction { asker: Asker::new(card, player) };
+    // Asked as the card's companion ability, which says the {3} is paid (CR 702.139a): no ability of an object in the game,
+    // named by its place in the card's text.
+    let asker = Asker::rule(cx.cards(), cx.s(), card, player, None, cx.s().obj(card).card, RuleList::Companion, 0);
+    let scope = PaymentScope::SpecialAction { asker };
     pay_bill(cx, &Bill::of(player, card, scope, &Cost::NONE, COMPANION_COST, &Helpers::NONE))?;
     ops::bring_companion_into_hand(cx, card);
     Ok(())

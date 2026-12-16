@@ -1107,7 +1107,7 @@ impl<'a> Payment<'a> {
     pub fn exile_link(&self, q: &dyn Query) -> Option<Linked> {
         match self.linked {
             Some(by) => Some(by),
-            None if self.asker.spell && {
+            None if self.asker.is_spell() && {
                 let chars = q.chars(self.asker.source);
                 !chars.is(crate::CardType::Instant) && !chars.is(crate::CardType::Sorcery)
             } => Some(q.text_linked(self.asker.source)),

@@ -102,12 +102,12 @@ fn changes_cost_of(source: ObjectId, costed: Costed) -> bool {
 
 /// The additional costs of permanents the static abilities on the battlefield apply to `costed` paid by `player` (CR 118.8,
 /// `CardDef::cost_additions`), each a part of the total cost of its own (CR 601.2f), paid apart from the rest (CR 601.2h) and
-/// named by the permanent that applies it, of those the permanents `sources` apply (`cost_change_sources`). Empty, so
-/// unallocated, in nearly every game.
-pub(crate) fn cost_additions(cx: &Cx, sources: &[ObjectId], player: PlayerId, costed: Costed) -> Vec<(CostOrigin, Cost)> {
+/// named by the permanent that applies it and asked as the static ability that does, of those the permanents `sources` apply
+/// (`cost_change_sources`). Empty, so unallocated, in nearly every game.
+pub(crate) fn cost_additions(cx: &Cx, sources: &[ObjectId], player: PlayerId, costed: Costed) -> Vec<(CostOrigin, Cost, Option<Asker>)> {
     cost_additions_as(cx, sources, cx, player, costed)
         .into_iter()
-        .map(|(source, cost)| (CostOrigin::Imposed(source), cost))
+        .map(|(asker, cost)| (CostOrigin::Imposed(asker.source), cost, Some(asker)))
         .collect()
 }
 
@@ -120,20 +120,22 @@ pub(crate) fn cost_addition_sources(cx: &Cx) -> Vec<ObjectId> {
 }
 
 /// The additional costs of `cost_additions` that the permanents `sources` apply (`cost_change_sources`, or a part of it
-/// holding every one that has `cost_additions`), each with the permanent that applies it, asked through `q`: the game, or the
-/// spell as it would be cast (`AsFace`).
-pub(crate) fn cost_additions_as(cx: &Cx, sources: &[ObjectId], q: &dyn Query, player: PlayerId, costed: Costed) -> Vec<(ObjectId, Cost)> {
+/// holding every one that has `cost_additions`), each with what it is asked as when paid: the static ability of the permanent
+/// that applies it, by its place in that permanent's text (CR 118.8), under `player`, who pays it. Read through `q`: the game,
+/// or the spell as it would be cast (`AsFace`).
+pub(crate) fn cost_additions_as(cx: &Cx, sources: &[ObjectId], q: &dyn Query, player: PlayerId, costed: Costed) -> Vec<(Asker, Cost)> {
     let _others = (!sources.is_empty()).then(|| cx.others_text());
     let mut added = Vec::new();
     for &source in sources.iter().filter(|&&source| changes_cost_of(source, costed)) {
         // A merged permanent's other components' are its own (CR 702.140e), each read as its own card's.
         for (card, link) in cx.cards().texts_linked(cx.s(), source).filter(|&(card, _)| cost_changes_function(cx, source, card)) {
-            for addition in cx.card(card).cost_additions {
+            for (k, addition) in cx.card(card).cost_additions.iter().enumerate() {
                 let permanents = match link {
                     Some(link) => addition(&crate::merge::AsText { q, source, link }, source, player, costed),
                     None => addition(q, source, player, costed),
                 };
-                added.extend(permanents.map(|p| (source, p)));
+                let asker = Asker::rule(cx.cards(), cx.s(), source, player, link, card, RuleList::CostAdditions, k);
+                added.extend(permanents.map(|p| (asker, p)));
             }
         }
     }
@@ -626,7 +628,7 @@ fn deltas_each(
         (None, Costed::Spell(_)) => own_cost_changes(cx, id),
     };
     // The ability's own change ("this ability costs ... less", power-up), asked for this ability alone.
-    let ability_own = ability.and_then(|(a, by)| activated(cx, a).and_then(|d| d.cost_change).map(|change| (change, by)));
+    let ability_own = ability.and_then(|(a, by)| activated(cx, a).and_then(|d| d.cost_change).map(|change| (change, a, by)));
     // The cost changes resolved spells and abilities made (CR 611.2c): of spells only, as every one printed says.
     let lasting = matches!(costed, Costed::Spell(_)) && lasting_changes(cx);
     let commander_tax = if cx.s().commander {
@@ -707,8 +709,8 @@ fn deltas_each(
         add(change(q, id, player, costed, targets));
     }
     // Asked as the ability it is (CR 607.5).
-    if let Some((change, by)) = ability_own {
-        add(change(q, &Asker { instance: None, source: id, controller: player, by, spell: false }, costed, targets));
+    if let Some((change, ability, by)) = ability_own {
+        add(change(q, &Asker::ability(id, player, cx.cards().instance_of(cx.s(), id, by, ability), by), costed, targets));
     }
     // Every other static ability's change, read in its own text (`Query::others_text`).
     let _others = (!sources.is_empty() || lasting).then(|| cx.others_text());

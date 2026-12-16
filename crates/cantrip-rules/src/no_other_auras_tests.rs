@@ -154,7 +154,7 @@ fn went_to_the_graveyard(g: &Game, id: ObjectId) -> bool {
 
 /// Whether the spell `spell` on the stack could target `what` (CR 601.2c, 608.2b).
 fn spell_can_target(g: &Game, spell: ObjectId, what: ObjectId) -> bool {
-    let asker = Asker { instance: None, source: spell, controller: YOU, by: None, spell: true };
+    let asker = Asker::spell(spell, YOU);
     crate::layers::can_target(g.cards, &g.state, &g.log, &asker, Target::Object(what))
 }
 

@@ -256,7 +256,7 @@ pub(crate) fn activated_options(cx: &Cx, player: PlayerId, options: &mut Vec<Act
                 Timing::AsCast
                     if split
                         || cast_barred(cx, player).contains(cx.s().obj(id).zone)
-                        || !cast_only_if_met(cx, cx.card(cx.s().obj(id).card), &Asker { instance: None, source: id, controller: player, by, spell: true })
+                        || !cast_only_if_met(cx, cx.card(cx.s().obj(id).card), &Asker::asking(id, player, Asking::Spell, by))
                         || !(chars.is(CardType::Instant)
                             || chars.has(Keyword::Flash)
                             || cx.card(cx.s().obj(id).card).cast_as_though_flash
@@ -282,10 +282,11 @@ pub(crate) fn activated_options(cx: &Cx, player: PlayerId, options: &mut Vec<Act
                 continue;
             }
             let _text = ability_text(cx, id, index);
-            let asker = Asker { instance: None, source: id, controller: player, by, spell: false };
-            // Which instance of the ability it is (CR 113.2c) is worked out only for a condition that may ask it.
+            // Which instance of the ability it is (CR 113.2c) is worked out once, where something asks it.
+            let instance = std::cell::OnceCell::new();
+            let asker = || Asker::ability(id, player, *instance.get_or_init(|| AbilityInstance { ability, acquisition: instance_nth(cx, id, &chars, index) }), by);
             if let Some(condition) = def.condition
-                && !condition(cx, &Asker { instance: Some(AbilityInstance { ability, acquisition: instance_nth(cx, id, &chars, index) }), ..asker })
+                && !condition(cx, &asker())
             {
                 continue;
             }
@@ -297,7 +298,7 @@ pub(crate) fn activated_options(cx: &Cx, player: PlayerId, options: &mut Vec<Act
             }
             // An X that can't be 0 counting targets there are none of ("X target ...", CR 107.3a, 601.2c): nothing may be
             // announced, and the activation would only be taken back.
-            if def.x_cant_be_zero && def.cost.mana.x > 0 && x_target_cap(cx, &asker, def) < least_x(true) {
+            if def.x_cant_be_zero && def.cost.mana.x > 0 && x_target_cap(cx, &asker(), def) < least_x(true) {
                 continue;
             }
             // Each cost a static ability lets the player pay rather than its activation cost (CR 118.9, 602.2b: Forge Anew's,
@@ -315,13 +316,8 @@ pub(crate) fn activated_options(cx: &Cx, player: PlayerId, options: &mut Vec<Act
                     .collect()
             };
             let mut option = ActionOption { granted_by: granted_by(cx, id, Some(&chars), index, ability, &givers), ..ActionOption::on(ActionKind::ActivateAbility, id, index as u8) };
-            // Its targets are judged as the very ability it is (`Asker::targeting`): which instance, worked out only for one
-            // that targets.
-            let asker = if def.modal.is_some() || !def.targets.is_empty() {
-                Asker { instance: Some(AbilityInstance { ability, acquisition: instance_nth(cx, id, &chars, index) }), ..asker }
-            } else {
-                asker
-            };
+            // Its targets are judged as the very ability it is (`Asker::targeting`).
+            let asker = asker();
             let possible = match def.modal {
                 Some(modal) => modes_possible(cx, &asker, modal),
                 None if def.late_targets => slots_satisfiable(cx, &asker, def.targets),
@@ -412,10 +408,10 @@ pub const EXTRA_LOYALTY_ALLOWED: u8 = AbilityRef::EXTRA_LOYALTY_ALLOWED;
 /// each untapped creature pay {1} of the generic mana of an ability that says so (Heirloom Epic's). The source of a {T} cost is tapped for it, so its own mana abilities cannot pay (CR 602.2b, 605.3b), nor may it be spent for
 /// mana by another's ability (sacrificed to an altar, tapped by Urza) while paying it. The priority menu offers the
 /// activation by it, and the advice of how much X could be paid judges X by it (`x_available`), so they never part.
-pub(crate) fn activation_available<'a>(cx: &Cx, player: PlayerId, id: ObjectId, def: &ActivatedDef, bend: u32, plain: impl FnOnce() -> &'a Available) -> Option<Available> {
+pub(crate) fn activation_available<'a>(cx: &Cx, player: PlayerId, id: ObjectId, instance: AbilityInstance, def: &ActivatedDef, bend: u32, plain: impl FnOnce() -> &'a Available) -> Option<Available> {
     // The permanents its cost taps besides its source ("{2}, Tap an untapped creature you control") are kept for it out of
     // what pays its mana (`Claim`).
-    let claims = claims_of(&[&def.cost], id, None);
+    let claims = claims_of(&[&def.cost], Asker::ability(id, player, instance, None));
     let skip = def.cost.taps().then_some(id);
     if def.waterbend {
         let tap = TapFor::bending(bend);
@@ -602,7 +598,7 @@ fn activate_worded(
     // An X the text defines is not announced (CR 107.3c): it is determined with the total cost, below.
     if mana.x > 0 && def.x_defined.is_none() {
         // "X target lands" cannot be announced past the legal targets there are (CR 601.2c, 602.2b).
-        let cap = x_target_cap(cx, &Asker { instance: None, source, controller: player, by, spell: false }, def);
+        let cap = x_target_cap(cx, &Asker::ability(source, player, instance, by), def);
         let cap = sized.map_or(cap, |(_, most, _)| cap.min(most)).min(most_x(mana, u32::from(mana.x)));
         // "Pay X life" (CR 107.3a, 119.4, 118.3): X is announced up to the life there is to pay beside the cost's other life.
         let cap = if whole.pays_x_life() { cap.min((payable_life_for(cx, player, paid) - i32::try_from(whole.life()).unwrap_or(i32::MAX)).max(0) as u32) } else { cap };
@@ -639,7 +635,7 @@ fn activate_worded(
     // CR 118.13a, 601.2b by way of 602.2b: how each symbol that can be paid in more than one way is paid is announced as the
     // ability is proposed - those the ability's own cost change makes part of its activation cost among them (Merseine's
     // "Pay enchanted creature's mana cost"), which the change adds again as the total is determined and are taken out there.
-    let own_ways = own_ways_of_paying(cx, player, source, ability, by, def, targets);
+    let own_ways = own_ways_of_paying(cx, player, source, instance, by, def, targets);
     mana = mana.plus(&own_ways);
     announce_twobrids(cx, player, source, &mut mana, any)?;
     let life = announce_life(cx, player, source, &mut mana, any, paid)?;
@@ -679,7 +675,7 @@ fn activate_worded(
     if let Some(defined) = def.x_defined
         && mana.x > 0
     {
-        let n = defined(&*cx, &Asker { instance: None, source, controller: player, by, spell: false }, &targets);
+        let n = defined(&*cx, &Asker::ability(source, player, instance, by), &targets);
         let x_mana = x_mana(def.x_mana, || item.words);
         mana = mana.with_x_mana(x_mana).plus_x(n * u32::from(mana.x), x_mana);
         item.x = n;
@@ -715,7 +711,7 @@ fn activate_worded(
     let imposed = cost_additions(cx, &changers, player, Costed::Ability(source, ability, by));
     let x_life = if whole.pays_x_life() { u32::from(item.x) } else { 0 };
     // The life its total asks besides its mana, paid once the mana abilities are done (CR 601.2g-h).
-    let owed_life = life + whole.life() + x_life + imposed.iter().map(|(_, part)| part.life()).sum::<u32>();
+    let owed_life = life + whole.life() + x_life + imposed.iter().map(|(_, part, _)| part.life()).sum::<u32>();
     // CR 601.2h by way of 602.2b: the symbols of the total a static ability lets the activator pay with life rather than mana
     // (K'rrik's), chosen before the mana abilities' window and paid with the mana.
     let symbol_life = announce_symbol_life(cx, player, source, &mut mana, Paying::Activating(paying, instance), paid, owed_life, true)?;
@@ -742,7 +738,7 @@ fn activate_worded(
     }
     let Some(serial) = cx.s().stack.last().map(|item| item.serial) else { return Err(Stop::Cancel) };
     let scope = PaymentScope::Ability { serial, linked: cx.linked(&item), paid, asker: Asker::ability(source, player, instance, by), granter };
-    let mut extra: Vec<_> = chosen_cost.into_iter().map(|part| (CostOrigin::CastingWay, part)).collect();
+    let mut extra: Vec<_> = chosen_cost.into_iter().map(|part| (CostOrigin::CastingWay, part, None)).collect();
     extra.extend(imposed);
     let bill = Bill { extra: &extra, life, x: item.x, ..Bill::of(player, source, scope, &base, mana, &helpers) };
     let Paid { members: chosen, attacking, .. } = pay_scheduled_costs(cx, &bill, &mut later)?;
@@ -773,9 +769,9 @@ fn activate_worded(
 /// 602.2b) and that can be paid in more than one way, so are announced as the ability is proposed (CR 118.13a, 601.2b):
 /// its Phyrexian symbols (CR 107.4f) and monocolored hybrid symbols with a generic half (CR 107.4e). Read with the
 /// targets announced with the action. Nothing for an ability with no change of its own.
-fn own_ways_of_paying(cx: &Cx, player: PlayerId, source: ObjectId, ability: AbilityRef, by: Option<Linked>, def: &ActivatedDef, targets: &[Target]) -> ManaCost {
+fn own_ways_of_paying(cx: &Cx, player: PlayerId, source: ObjectId, instance: AbilityInstance, by: Option<Linked>, def: &ActivatedDef, targets: &[Target]) -> ManaCost {
     let Some(change) = def.cost_change else { return ManaCost::ZERO };
-    let more = change(cx, &Asker { instance: None, source, controller: player, by, spell: false }, Costed::Ability(source, ability, by), targets).more;
+    let more = change(cx, &Asker::ability(source, player, instance, by), Costed::Ability(source, instance.ability, by), targets).more;
     ManaCost { phyrexian: more.phyrexian, twobrid: more.twobrid, hybrid_phyrexian: more.hybrid_phyrexian, ..ManaCost::ZERO }
 }
 

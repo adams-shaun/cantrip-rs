@@ -43,13 +43,12 @@ pub(crate) fn host_allows_as(q: &dyn Query, attachment: ObjectId, ac: &Chars, co
     if protected {
         return false;
     }
-    let asker = Asker { instance: None, source: attachment, controller, by: None, spell: false };
-    kinds_allow(q, ac, &asker, Target::Object(host), attaching)
+    kinds_allow(q, ac, attachment, controller, Target::Object(host), attaching)
 }
 
 /// Each subtype restricts attachment independently; Battles cannot be attached
 /// at all (CR 310.10). Used for current and prospective objects and player hosts.
-fn kinds_allow(q: &dyn Query, ac: &Chars, asker: &Asker, host: Target, attaching: bool) -> bool {
+fn kinds_allow(q: &dyn Query, ac: &Chars, source: ObjectId, controller: PlayerId, host: Target, attaching: bool) -> bool {
     if ac.is(CardType::Battle) {
         return false;
     }
@@ -69,8 +68,8 @@ fn kinds_allow(q: &dyn Query, ac: &Chars, asker: &Asker, host: Target, attaching
     }
     if ac.has_subtype(Subtype::Aura) {
         return !ac.is(CardType::Creature)
-            && enchants_allow(q, ac, asker, host)
-            && host.object().is_none_or(|h| !q.enchanting_forbidden(h, asker.source, attaching));
+            && enchants_allow(q, ac, source, controller, host)
+            && host.object().is_none_or(|h| !q.enchanting_forbidden(h, source, attaching));
     }
     equipment || fortification
 }
@@ -94,21 +93,29 @@ pub(crate) fn enters_attachable(cx: &Cx, id: ObjectId, it: &Chars, controller: P
 /// The enchant abilities an Aura has (CR 702.5a): among its abilities as the layers leave them (`AbilityRef::enchant`), its
 /// card's printed one and each an effect gave it (`EffectKind::Enchant`: Necromancy, `EntersAs::aura`). A "loses all
 /// abilities" takes them as it takes any ability (CR 613.1f).
-fn enchants<'a>(q: &'a dyn Query, chars: &'a Chars) -> impl Iterator<Item = TargetSpec> + 'a {
-    chars.abilities().filter_map(move |a| match a.index {
-        AbilityRef::ENCHANT => q.card(a.card).enchant,
-        AbilityRef::ENCHANT_GIVEN => q.card(a.card).becomes_aura_enchant,
-        _ => None,
+fn enchants<'a>(q: &'a dyn Query, chars: &'a Chars) -> impl Iterator<Item = (usize, AbilityRef, TargetSpec)> + 'a {
+    chars.abilities.iter().enumerate().filter_map(move |(slot, a)| {
+        let a = (*a)?;
+        match a.index {
+            AbilityRef::ENCHANT => q.card(a.card).enchant,
+            AbilityRef::ENCHANT_GIVEN => q.card(a.card).becomes_aura_enchant,
+            _ => None,
+        }.map(|spec| (slot, a, spec))
     })
 }
 
 /// Whether an Aura with these characteristics may enchant `what` (CR 303.4a, 303.4c, 704.5m): each of its enchant
 /// abilities allows it, as each restricts what it can enchant (CR 702.5c). One that has lost its enchant abilities is
 /// restricted by none: what it is attached to is not illegal on that ground.
-fn enchants_allow(q: &dyn Query, chars: &Chars, asker: &Asker, what: Target) -> bool {
+fn enchants_allow(q: &dyn Query, chars: &Chars, source: ObjectId, controller: PlayerId, what: Target) -> bool {
     // An enchant ability reads its Aura's own text, not that of another ability of it being read.
     let _others = q.others_text();
-    enchants(q, chars).all(|spec| (spec.filter)(q, asker, what))
+    enchants(q, chars).all(|(slot, ability, spec)| {
+        // Asked as that enchant ability, `source`'s under `controller` (CR 113.2c).
+        let acquisition = crate::layers::instance(q.card_table(), q.state(), q.events(), source, chars, slot);
+        let asker = Asker::ability(source, controller, AbilityInstance { ability, acquisition }, None);
+        (spec.filter)(q, &asker, what)
+    })
 }
 
 /// Whether an Aura with "enchant player" can enchant `player` right now (CR 303.4, 704.5m): a player still in the game,
@@ -129,8 +136,7 @@ fn player_allows_as(cx: &Cx, aura: ObjectId, ac: &Chars, controller: PlayerId, m
     {
         return false;
     }
-    let asker = Asker { instance: None, source: aura, controller, by: None, spell: false };
-    kinds_allow(cx, ac, &asker, Target::Player(player), false)
+    kinds_allow(cx, ac, aura, controller, Target::Player(player), false)
 }
 
 /// Whether an Aura about to enter the battlefield attached to `player` - an Aura spell resolving, which names the player it

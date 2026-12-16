@@ -290,5 +290,5 @@ fn the_protected_player_is_the_one_named_as_it_resolved_whoever_controls_the_sou
     let targets = [Target::Player(P0), Target::Player(P1)];
     assert_eq!(costs(&mut g, &[bear], &targets), vec![(bear, targets[0], mana("{2}"), saga)]);
     let locked = crate::static_rules::lock_attack_costs(&cx(&mut g), &[(bear, targets[0])]);
-    assert!(locked.mana == mana("{2}") && locked.source == Some(saga));
+    assert!(locked.mana == mana("{2}") && locked.source.map(|(source, _)| source) == Some(saga));
 }

@@ -659,17 +659,19 @@ pub(super) fn added_life_payable(cx: &Cx, a: &Available, player: PlayerId, card:
 /// that may be tapped for a waterbend cost paid instead of the mana cost (CR 701.67a-b), as its offer has them; for an activation, what the
 /// priority menu offers it by (`activation_available`: the source of a {T} cost, CR 602.2b, 605.3b; a waterbend cost).
 pub(crate) fn x_available(cx: &Cx, player: PlayerId, source: ObjectId, paid: &XCost, n: u32) -> Available {
-    let def = match paid.costed {
+    let instance = match paid.costed {
         XCosted::Spell => {
             let a = available_without(cx, player, paid.tapped, ManaWindow::Payment);
             return if paid.bent > 0 { a.tapping(cx, player, TapFor::bending(paid.bent)) } else { a };
         }
-        XCosted::Ability(AbilityInstance { ability, .. }, _) | XCosted::SpecialAction(ability) => activated(cx, ability),
+        XCosted::Ability(instance, _) => instance,
+        // A special action is no ability that is activated (CR 116.2), named by the ability of its card that allows it.
+        XCosted::SpecialAction(ability) => AbilityInstance::new(ability, Acquired::OWN),
     };
     let plain = std::cell::OnceCell::new();
-    let own = def.and_then(|def| {
+    let own = activated(cx, instance.ability).and_then(|def| {
         let bend = def.cost.mana.generic + n * u32::from(def.cost.mana.x);
-        activation_available(cx, player, source, def, bend, || plain.get_or_init(|| available(cx, player)))
+        activation_available(cx, player, source, instance, def, bend, || plain.get_or_init(|| available(cx, player)))
     });
     own.or_else(|| plain.into_inner()).unwrap_or_else(|| available(cx, player))
 }
@@ -686,12 +688,12 @@ pub(crate) fn defined_x_payable(cx: &Cx, player: PlayerId, source: ObjectId, pai
 
 /// `defined_x_payable` by `a`, what there is to pay with.
 pub(crate) fn x_payable(cx: &Cx, a: &Available, player: PlayerId, source: ObjectId, paid: &XCost, n: u32) -> bool {
-    let (costed, by, spell, ability) = match paid.costed {
-        XCosted::Spell => (Costed::Spell(source), None, true, None),
-        XCosted::Ability(AbilityInstance { ability, .. }, by) => (Costed::Ability(source, ability, by), by, false, activated(cx, ability)),
-        XCosted::SpecialAction(ability) => (Costed::SpecialAction(source, ability), None, false, None),
+    let (costed, by, spell, ability, asks) = match paid.costed {
+        XCosted::Spell => (Costed::Spell(source), None, true, None, Asking::Spell),
+        XCosted::Ability(instance, by) => (Costed::Ability(source, instance.ability, by), by, false, activated(cx, instance.ability), Asking::Ability(instance)),
+        XCosted::SpecialAction(ability) => (Costed::SpecialAction(source, ability), None, false, None, Asking::Ability(AbilityInstance::new(ability, Acquired::OWN))),
     };
-    let asker = Asker { instance: None, source, controller: player, by, spell };
+    let asker = Asker::asking(source, player, asks, by);
     let obj = *cx.s().obj(source);
     let card = spell.then(|| cx.card(cx.cards().cast_as(&obj)));
     // The spell as it is once X is announced (`cast`), for the changes and the targets to read.

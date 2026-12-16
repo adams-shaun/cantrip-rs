@@ -65,11 +65,11 @@ fn walk(cards: &CardTable, s: &GameState, kind: RuleList, emblems: bool) -> Vec<
 
 /// Every kind, alone and with the next, finds what the walk finds, in this position.
 fn same_as_the_walk(g: &Game) {
-    for (i, &kind) in RuleList::ALL.iter().enumerate() {
+    for (i, &kind) in RuleList::SOURCED.iter().enumerate() {
         for emblems in [false, true] {
             assert_eq!(layers::rule_sources(g.cards, &g.state, kind.bit(), emblems), walk(g.cards, &g.state, kind, emblems), "{kind:?}");
         }
-        if let Some(&next) = RuleList::ALL.get(i + 1) {
+        if let Some(&next) = RuleList::SOURCED.get(i + 1) {
             let mut both = walk(g.cards, &g.state, kind, false);
             both.extend(walk(g.cards, &g.state, next, false));
             both.sort_by_key(|&id| g.state.battlefield().iter().position(|&b| b == id));

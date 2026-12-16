@@ -1350,7 +1350,7 @@ fn every_static_rule_asked_while_an_ability_of_its_object_is_read_is_its_own_tex
         // What besides mana may pay for a spell (CR 702.51a), which a cast's payment asks: no offer judges it.
         let grantors = crate::cast::payable::pay_with_grantors(cx);
         crate::cast::payable::pay_with(cx, &grantors, YOU, big, &BIG, None);
-        rules::spend_as_though(cx, &[(source, YOU, &RULES, None)], YOU);
+        rules::spend_as_though(cx, &[rules::RuleText::of(cx, source, cx.cards().id_of(&RULES), None)], YOU);
         rules::symbol_life(cx, YOU);
         rules::symbol_life_sources(cx, YOU);
         rules::grants_flash(cx, &rules::flash_granters(cx), YOU, big);

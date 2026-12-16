@@ -62,7 +62,8 @@ fn apply_next_spell_effects(cx: &mut Cx, player: PlayerId, spell: ObjectId) {
         }
         // An alternative cost it gave the next spell is used up by the first it applies to, paid or not (CR 611.2c).
         EffectKind::SpellAlternative { card, index, player: whose, words } => {
-            let asker = Asker { instance: None, source: e.source, controller: e.controller, by: None, spell: false };
+            let instance = AbilityInstance::new(AbilityRef::lasting_spell_alternative(card, usize::from(index)), Acquired::OWN);
+            let asker = Asker::ability(e.source, e.controller, instance, None);
             let reads = WithWords { q: &*cx, source: e.source, words, into: Target::None, value: 0, player: None };
             whose == player && (cx.card(card).lasting_spell_alternatives[index as usize].applies)(&reads, &asker, spell, player)
         }
@@ -566,7 +567,7 @@ pub(crate) fn cast(
             }
         };
         // An X its text bounds (CR 107.3a: "X can't be greater than ...", Winter's Chill) is announced no higher.
-        let x_asker = Asker { instance: None, source: spell, controller: player, by: None, spell: true };
+        let x_asker = Asker::spell(spell, player);
         let cap = cap.min(crate::x_rules::upper(cx, &x_asker, def.x_rule, targets));
         // An X that can't be 0 starts at 1 (CR 107.3a). A kicker with {X} announces 0 as not kicking it, so a kicked one
         // has X 1 or more as it is.
@@ -789,7 +790,7 @@ pub(crate) fn cast(
     // permanents this spell targets") joins the total now that they are announced. The chosen payment must satisfy it
     // at 601.2h or the cast is taken back.
     if let Some(of_targets) = def.cost_of_targets {
-        let added = of_targets(cx, &Asker { instance: None, source: spell, controller: player, by: None, spell: true }, &targets);
+        let added = of_targets(cx, &Asker::spell(spell, player), &targets);
         // Another cost or a mana ability may change which objects can pay this part before 601.2h.
         // The scheduler checks it at payment and rolls back the whole cast if it cannot be paid.
         extra_parts.push((CostOrigin::Targets, added));
@@ -809,6 +810,8 @@ pub(crate) fn cast(
     // CR 118.8, 601.2f: an additional cost a static ability applies to the spell ("spells cost an additional 'Sacrifice a
     // Swamp' to cast", Drought) joins the total as one of its own parts, its permanents chosen as it is paid (CR 601.2h); a
     // cast that cannot pay it is taken back.
+    // Each asked as the spell itself but those a static ability of another permanent adds, asked as that ability.
+    let mut extra_parts: Vec<_> = extra_parts.into_iter().map(|(origin, cost)| (origin, cost, None)).collect();
     extra_parts.extend(cost_additions(cx, &cost_change_sources(cx), player, Costed::Spell(spell)));
     let before = cost.mana;
     let halves = announce_hybrids_as(cx, player, spell, Costed::Spell(spell), &mut cost.mana, &targets, any)?;
@@ -828,7 +831,7 @@ pub(crate) fn cast(
     cost = cost.try_plus_life(added_life).ok_or(Stop::Cancel)?;
     // What may take a permanent first is what this cast pays: the way's or alternative cost (emerge's), the additional and
     // optional costs chosen and what the permission adds (`extra`), the parts the targets and the static abilities add.
-    let takes = || takes_a_permanent(&cost) || takes_a_permanent(&extra) || extra_parts.iter().any(|(_, c)| takes_a_permanent(c));
+    let takes = || takes_a_permanent(&cost) || takes_a_permanent(&extra) || extra_parts.iter().any(|(_, c, _)| takes_a_permanent(c));
     if added_life > 0 && !life_payable_fed(cx, player, cost.life() + extra.life() + life + x_life, Some(CostFor::Spell), takes, || mana_feed(cx, player)) {
         return Err(Stop::Cancel);
     }
@@ -1022,7 +1025,7 @@ pub(crate) fn cast(
     // face's (CR 712.6b).
     let value = cx.mana_value(spell);
     // "As you cast this spell": the board once the costs are paid (CR 601.2i), asked of the face being cast.
-    let fact = def.cast_fact.map_or(0, |f| f(cx, &Asker { instance: None, source: spell, controller: player, by: None, spell: true }));
+    let fact = def.cast_fact.map_or(0, |f| f(cx, &Asker::spell(spell, player)));
     // The row keeps it, which `Cast::value` reads.
     let known = LastKnown { mana_value: value, ..ops::last_known_from(cx, spell, &as_cast) };
     let known = cx.st().last_known_push(known);

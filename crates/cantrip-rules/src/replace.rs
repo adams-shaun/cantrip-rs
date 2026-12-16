@@ -371,22 +371,42 @@ fn source_text_ids<'a>(cx: &'a Cx, id: ObjectId) -> impl Iterator<Item = CardId>
 /// The cards of `source_text_ids`, each with the link an effect printed on it is asked with (CR 607.1): none for the text the
 /// object has, a merged permanent's other component's own (`CardTable::component_link`), so that component's effect reads
 /// what its own card exiled or chose.
-fn source_texts_linked<'a>(cx: &'a Cx, id: ObjectId) -> impl Iterator<Item = (&'static CardDef, Option<Linked>)> + 'a {
+fn source_texts_linked<'a>(cx: &'a Cx, id: ObjectId) -> impl Iterator<Item = (CardId, Option<Linked>)> + 'a {
     let entering = matches!(cx.entering, Some(w) if w.object == id);
-    let first = (cx.cards().get(source_card(cx, id)), None);
+    let first = (source_card(cx, id), None);
     // An object with no copiable values of its own (nearly every one) has no text but its card's: nothing more to walk.
     let rest = if entering || cx.s().obj(id).copy.is_none() { None } else { Some(cx.cards().texts_linked(cx.s(), id).skip(1)) };
-    std::iter::once(first).chain(rest.into_iter().flatten().map(|(card, link)| (cx.cards().get(card), link)))
+    std::iter::once(first).chain(rest.into_iter().flatten())
 }
 
-/// `id`'s printed replacement effects (`source_texts`), numbered as `Candidate::index` names them, each with its link.
-fn printed_replacements<'a>(cx: &'a Cx, id: ObjectId) -> impl Iterator<Item = (&'static ReplacementDef, Option<Linked>)> + 'a {
-    source_texts_linked(cx, id).flat_map(|(d, by)| d.replacements.iter().map(move |r| (r, by)))
+/// A source's printed replacement or prevention effect (`printed_replacements`, `printed_preventions`): its definition, the
+/// link it is asked with, and its place in the text of the card it is printed on, the `k`th of that card's of its kind.
+#[derive(Clone, Copy)]
+struct Printed<T: 'static> {
+    def: &'static T,
+    by: Option<Linked>,
+    card: CardId,
+    k: usize,
+}
+
+impl<T> Printed<T> {
+    /// What it is asked as, of `source` under `controller`: the static ability it is (CR 614.1, 615.1), by its place in its
+    /// card's text (`RuleList` `kind`), and its link.
+    fn asker(&self, cx: &Cx, source: ObjectId, controller: PlayerId, kind: RuleList) -> Asker {
+        Asker::rule(cx.cards(), cx.s(), source, controller, self.by, self.card, kind, self.k)
+    }
+}
+
+/// `id`'s printed replacement effects (`source_texts`), numbered as `Candidate::index` names them.
+fn printed_replacements<'a>(cx: &'a Cx, id: ObjectId) -> impl Iterator<Item = Printed<ReplacementDef>> + 'a {
+    source_texts_linked(cx, id)
+        .flat_map(|(card, by)| cx.cards().get(card).replacements.iter().enumerate().map(move |(k, def)| Printed { def, by, card, k }))
 }
 
 /// `id`'s printed prevention effects, numbered through its definitions as `printed_replacements` are.
-fn printed_preventions<'a>(cx: &'a Cx, id: ObjectId) -> impl Iterator<Item = (&'static PreventionDef, Option<Linked>)> + 'a {
-    source_texts_linked(cx, id).flat_map(|(d, by)| d.preventions.iter().map(move |r| (r, by)))
+fn printed_preventions<'a>(cx: &'a Cx, id: ObjectId) -> impl Iterator<Item = Printed<PreventionDef>> + 'a {
+    source_texts_linked(cx, id)
+        .flat_map(|(card, by)| cx.cards().get(card).preventions.iter().enumerate().map(move |(k, def)| Printed { def, by, card, k }))
 }
 
 fn nothing_applies(_: &dyn Query, _: &Asker, _: &Proposal) -> bool {
@@ -424,17 +444,36 @@ static NO_PREVENTION: PreventionDef = PreventionDef { hint: "", applies: nothing
 
 /// `id`'s printed replacement effect `index` (`printed_replacements`), and the link it is asked with.
 fn printed_replacement(cx: &Cx, id: ObjectId, index: u8) -> &'static ReplacementDef {
-    printed_replacements(cx, id).nth(index as usize).map_or(&NO_REPLACEMENT, |(r, _)| r)
+    printed_replacements(cx, id).nth(index as usize).map_or(&NO_REPLACEMENT, |p| p.def)
 }
 
 /// The link `id`'s printed replacement effect `index` is asked with (`printed_replacements`).
 fn printed_link(cx: &Cx, id: ObjectId, index: u8) -> Option<Linked> {
-    printed_replacements(cx, id).nth(index as usize).and_then(|(_, by)| by)
+    printed_replacements(cx, id).nth(index as usize).and_then(|p| p.by)
 }
 
-/// `id`'s printed prevention effect `index` (`printed_preventions`), and the link it is asked with.
-fn printed_prevention(cx: &Cx, id: ObjectId, index: u8) -> (&'static PreventionDef, Option<Linked>) {
-    printed_preventions(cx, id).nth(index as usize).unwrap_or((&NO_PREVENTION, None))
+/// What `id`'s printed replacement effect `index` is asked as under `controller` (`Printed::asker`): None where `id` no longer
+/// has it (`NO_REPLACEMENT`, which does nothing).
+fn printed_asker(cx: &Cx, id: ObjectId, index: u8, controller: PlayerId) -> Option<Asker> {
+    printed_replacements(cx, id).nth(index as usize).map(|p| p.asker(cx, id, controller, RuleList::Replacements))
+}
+
+/// `id`'s printed prevention effect `index` (`printed_preventions`).
+fn printed_prevention(cx: &Cx, id: ObjectId, index: u8) -> &'static PreventionDef {
+    printed_preventions(cx, id).nth(index as usize).map_or(&NO_PREVENTION, |p| p.def)
+}
+
+/// What a lasting replacement effect `e` (`EffectKind::Replacement`, `ReplacementRule`) is asked as, of `source`: the effect
+/// of its card's `granted_replacements` it is (`static_rules::lasting_instance`). None for any other effect.
+fn granted_asker(cx: &Cx, source: ObjectId, e: &ContinuousEffect) -> Option<Asker> {
+    let (EffectKind::Replacement { card, index, .. } | EffectKind::ReplacementRule { card, index, .. }) = e.kind else { return None };
+    let instance = crate::static_rules::lasting_instance(cx, RuleList::GrantedReplacements, card, usize::from(index));
+    Some(Asker::ability(source, e.controller, instance, None))
+}
+
+/// What a lasting prevention effect of `card`'s `granted_preventions` (`EffectKind::Prevention`) is asked as.
+fn granted_prevention_asker(cx: &Cx, e: &ContinuousEffect, card: CardId, index: u8) -> Asker {
+    crate::static_rules::lasting_asker(cx, e, RuleList::GrantedPreventions, card, usize::from(index))
 }
 
 /// Whether any effect could apply to an event about `subject`: a permanent with replacements, or the subject's own
@@ -545,7 +584,7 @@ fn only_redraws(cx: &Cx, c: &Candidate, draw: &Proposal) -> Option<bool> {
     if def.wins && crate::ops::can_win(cx, player) {
         return None;
     }
-    let asker = Asker { instance: None, source: c.source, controller: player, by: printed_link(cx, c.source, c.index), spell: false };
+    let asker = printed_asker(cx, c.source, c.index, player)?;
     let mut after = *draw;
     def.reshape(cx, &asker, &mut after);
     match after {
@@ -703,9 +742,8 @@ fn candidates_for(cx: &Cx, proposal: &Proposal, applied: &[Applied], entry: Opti
         }
         // "You" for an ability of a card in a graveyard is its owner (CR 108.4a: it has no controller).
         let controller = if at == At::Graveyard { cx.s().obj(id).owner } else { controller_of(cx, id, proposal) };
-        for (index, (def, by)) in printed_replacements(cx, id).enumerate() {
-            let index = index as u8;
-            let asker = Asker { instance: None, source: id, controller, by, spell: false };
+        for (index, printed) in printed_replacements(cx, id).enumerate() {
+            let (index, def) = (index as u8, printed.def);
             let functions = match at {
                 At::Field => !def.in_graveyard,
                 At::Own => def.own_everywhere,
@@ -715,6 +753,7 @@ fn candidates_for(cx: &Cx, proposal: &Proposal, applied: &[Applied], entry: Opti
                 continue;
             }
             let Some(selected) = select((id, index, Origin::Printed)) else { continue };
+            let asker = printed.asker(cx, id, controller, RuleList::Replacements);
             if def.applies_to(cx, &asker, &selected)
                 && valid_redirection(cx, &selected, |after| def.reshape(cx, &asker, after))
             {
@@ -726,9 +765,8 @@ fn candidates_for(cx: &Cx, proposal: &Proposal, applied: &[Applied], entry: Opti
         if let Proposal::Damage(_) = proposal
             && at == At::Field
         {
-            for (index, (def, by)) in printed_preventions(cx, id).enumerate() {
-                let index = index as u8;
-                let asker = Asker { instance: None, source: id, controller, by, spell: false };
+            for (index, printed) in printed_preventions(cx, id).enumerate() {
+                let (index, def) = (index as u8, printed.def);
                 // One that uses up a counter for each 1 damage has one left for this damage.
                 let spends = match def.amount {
                     PreventionAmount::CounterForEach(kind) => Some(counters_left(cx, id, kind) > 0),
@@ -737,7 +775,7 @@ fn candidates_for(cx: &Cx, proposal: &Proposal, applied: &[Applied], entry: Opti
                 if spends.unwrap_or(preventable || def.then.is_some())
                     && !applied.contains(&(id, index, Origin::Prevention))
                     && let Some(Proposal::Damage(selected)) = select((id, index, Origin::Prevention))
-                    && (def.applies)(cx, &asker, &selected) {
+                    && (def.applies)(cx, &printed.asker(cx, id, controller, RuleList::Preventions), &selected) {
                     found.push(Candidate { source: id, index, origin: Origin::Prevention });
                 }
             }
@@ -778,7 +816,7 @@ fn candidates_for(cx: &Cx, proposal: &Proposal, applied: &[Applied], entry: Opti
                     && !applied.contains(&(e.source, index, Origin::GrantedPrevention(e.timestamp)))
                 {
                     let def = &cards.get(card).granted_preventions[index as usize];
-                    let asker = Asker { instance: None, source: e.source, controller: e.controller, by: None, spell: false };
+                    let asker = granted_prevention_asker(cx, &e, card, index);
                     let reads = WithWords::effect(cx, &e);
                     if let Some(Proposal::Damage(selected)) = select((e.source, index, Origin::GrantedPrevention(e.timestamp)))
                         && (def.applies)(&reads, &asker, e.affected, &selected) {
@@ -796,7 +834,7 @@ fn candidates_for(cx: &Cx, proposal: &Proposal, applied: &[Applied], entry: Opti
         if def.kind != kind || applied.contains(&(e.source, index, Origin::Granted(e.timestamp))) {
             continue;
         }
-        let asker = Asker { instance: None, source: e.source, controller: e.controller, by: None, spell: false };
+        let asker = crate::static_rules::lasting_asker(cx, &e, RuleList::GrantedReplacements, card, usize::from(index));
         let reads = WithWords::effect(cx, &e);
         let Some(selected) = select((e.source, index, Origin::Granted(e.timestamp))) else { continue };
         // Damage to whom it names, as the effects applied so far have left it (CR 616.1f).
@@ -1051,7 +1089,7 @@ fn hint_of(cx: &Cx, proposal: &Proposal, c: &Candidate) -> &'static str {
         Origin::ShieldCounter if matches!(proposal, Proposal::Damage(_)) => SHIELD_DAMAGE_HINT,
         Origin::ShieldCounter => SHIELD_DESTROY_HINT,
         Origin::Protection => PROTECTION_HINT,
-        Origin::Prevention => printed_prevention(cx, c.source, c.index).0.hint,
+        Origin::Prevention => printed_prevention(cx, c.source, c.index).hint,
         Origin::GrantedPrevention(timestamp) => match cx.s().effects.iter().find(|e| e.timestamp == timestamp).map(|e| e.kind) {
             Some(EffectKind::Prevention { card, index, .. }) => cx.cards().get(card).granted_preventions[index as usize].hint,
             _ => "",
@@ -1073,7 +1111,7 @@ fn prevents_all(cx: &Cx, c: &Candidate) -> bool {
     match c.origin {
         Origin::Protection => true,
         Origin::Prevention => {
-            let (def, _) = printed_prevention(cx, c.source, c.index);
+            let def = printed_prevention(cx, c.source, c.index);
             matches!(def.amount, PreventionAmount::All) && def.then.is_none()
         }
         Origin::GrantedPrevention(timestamp) => cx.s().effects.iter().any(|e| {
@@ -1111,7 +1149,7 @@ fn stackable_probe(cx: &Cx, parts: &[Proposal], c: Candidate) -> Option<Vec<Prop
     {
         return None;
     }
-    let asker = Asker { instance: None, source: c.source, controller: printed_controller(cx, c.source, c.index, &parts[0]), by: printed_link(cx, c.source, c.index), spell: false };
+    let asker = printed_asker(cx, c.source, c.index, printed_controller(cx, c.source, c.index, &parts[0]))?;
     let mut out = Vec::with_capacity(parts.len());
     for &before in parts {
         let mut after = before;
@@ -1272,7 +1310,7 @@ fn outcomes(cx: &mut Cx, (z, e): &Entry, c: Candidate) -> Option<Vec<Entry>> {
             }
             optional = def.optional.is_some();
             let controller = printed_controller(cx, c.source, c.index, &before);
-            let asker = Asker { instance: None, source: c.source, controller, by: printed_link(cx, c.source, c.index), spell: false };
+            let asker = printed_asker(cx, c.source, c.index, controller)?;
             def.reshape(cx, &asker, &mut after);
         }
         Origin::Granted(timestamp) => {
@@ -1281,7 +1319,7 @@ fn outcomes(cx: &mut Cx, (z, e): &Entry, c: Candidate) -> Option<Vec<Entry>> {
                 return None;
             }
             optional = def.optional.is_some();
-            let asker = Asker { instance: None, source: c.source, controller: effect.controller, by: None, spell: false };
+            let asker = granted_asker(cx, c.source, effect)?;
             (def.apply)(&WithWords::effect(cx, effect), &asker, effect.affected, &mut after);
         }
         Origin::CountersIf => {
@@ -1835,39 +1873,42 @@ fn apply_each(cx: &mut Cx, proposal: &mut Proposal, mut entry: Option<&mut Enter
             // (CR 616.1f); none of damage that can't be prevented (CR 615.12). What it does besides is done once the damage has
             // been dealt, whether or not it prevented any (CR 615.5, 615.12).
             Origin::Prevention => {
-                let (def, by) = printed_prevention(cx, source, index);
-                let asker = Asker { instance: None, source, controller: controller_of(cx, source, proposal), by, spell: false };
-                if let PreventionAmount::CounterForEach(kind) = def.amount
-                    && let Proposal::Damage(d) = proposal
-                {
-                    let n = counters_left(cx, source, kind).min(d.amount);
-                    if damage_can_be_prevented(cx, d) {
-                        prevent(cx, d, n, source);
-                    }
-                    after_the_event(cx, Afterward::CountersRemoved { object: source, kind, n });
-                } else if let Proposal::Damage(d) = proposal
-                    && damage_can_be_prevented(cx, d)
-                {
-                    let scope = DamageScope::of(d);
-                    let key = (source, index, origin);
-                    let amount = match def.amount {
-                        PreventionAmount::All | PreventionAmount::CounterForEach(_) => d.amount,
-                        PreventionAmount::Relative(how_much) => how_much(&*cx, &asker, d),
-                        PreventionAmount::Specific(how_much) => {
-                            let previous = cx.damage.as_ref().and_then(|c| c.allowance(key, scope));
-                            let (capacity, spent) =
-                                previous.unwrap_or_else(|| (how_much(&*cx, &asker, d).max(0), 0));
-                            if let Some(context) = cx.damage.as_mut() {
-                                context.freeze(key, scope, capacity);
-                            }
-                            capacity - spent
+                // One its source no longer has (`NO_PREVENTION`) does nothing.
+                let printed = printed_preventions(cx, source).nth(index as usize);
+                if let Some(printed) = printed {
+                    let (def, asker) = (printed.def, printed.asker(cx, source, controller_of(cx, source, proposal), RuleList::Preventions));
+                    if let PreventionAmount::CounterForEach(kind) = def.amount
+                        && let Proposal::Damage(d) = proposal
+                    {
+                        let n = counters_left(cx, source, kind).min(d.amount);
+                        if damage_can_be_prevented(cx, d) {
+                            prevent(cx, d, n, source);
                         }
-                    };
-                    prevent(cx, d, amount, source);
-                }
-                if let Some(then) = def.then {
-                    let parts = vec![Replaced { before: start, after: *proposal }];
-                    after_the_event(cx, Afterward::Printed { then, key: (source, index, origin), asker, parts, applied: applied.clone() });
+                        after_the_event(cx, Afterward::CountersRemoved { object: source, kind, n });
+                    } else if let Proposal::Damage(d) = proposal
+                        && damage_can_be_prevented(cx, d)
+                    {
+                        let scope = DamageScope::of(d);
+                        let key = (source, index, origin);
+                        let amount = match def.amount {
+                            PreventionAmount::All | PreventionAmount::CounterForEach(_) => d.amount,
+                            PreventionAmount::Relative(how_much) => how_much(&*cx, &asker, d),
+                            PreventionAmount::Specific(how_much) => {
+                                let previous = cx.damage.as_ref().and_then(|c| c.allowance(key, scope));
+                                let (capacity, spent) =
+                                    previous.unwrap_or_else(|| (how_much(&*cx, &asker, d).max(0), 0));
+                                if let Some(context) = cx.damage.as_mut() {
+                                    context.freeze(key, scope, capacity);
+                                }
+                                capacity - spent
+                            }
+                        };
+                        prevent(cx, d, amount, source);
+                    }
+                    if let Some(then) = def.then {
+                        let parts = vec![Replaced { before: start, after: *proposal }];
+                        after_the_event(cx, Afterward::Printed { then, key: (source, index, origin), asker, parts, applied: applied.clone() });
+                    }
                 }
             }
             Origin::GrantedPrevention(timestamp) => {
@@ -1880,7 +1921,7 @@ fn apply_each(cx: &mut Cx, proposal: &mut Proposal, mut entry: Option<&mut Enter
                     let of_it = match cx.cards().get(card).granted_preventions[index as usize].portion {
                         None => d.amount,
                         Some(portion) => {
-                            let asker = Asker { instance: None, source: e.source, controller: e.controller, by: None, spell: false };
+                            let asker = granted_prevention_asker(&*cx, &e, card, index);
                             let reads = WithWords::effect(&*cx, &e);
                             (portion.amount)(&reads, &asker, d).min(d.amount)
                         }
@@ -1926,7 +1967,7 @@ fn apply_each(cx: &mut Cx, proposal: &mut Proposal, mut entry: Option<&mut Enter
         if is_prevention(origin)
             && let (Proposal::Damage(before), Proposal::Damage(after)) = (start, *proposal)
         {
-            let spent = if origin == Origin::Prevention && matches!(printed_prevention(cx, source, index).0.amount, PreventionAmount::Specific(_)) { before.amount - after.amount.min(before.amount) } else { 0 };
+            let spent = if origin == Origin::Prevention && matches!(printed_prevention(cx, source, index).amount, PreventionAmount::Specific(_)) { before.amount - after.amount.min(before.amount) } else { 0 };
             if spent > 0 && let Some(context) = cx.damage.as_mut() { context.applied((source, index, origin), DamageScope::of(&before), spent); }
         }
         drop_replaced_arrival(&start, proposal);
@@ -2219,7 +2260,8 @@ fn apply_printed(cx: &mut Cx, proposal: &mut Proposal, source: ObjectId, index: 
     let def = printed_replacement(cx, source, index);
     let then = def.then;
     let controller = printed_controller(cx, source, index, proposal);
-    let asker = Asker { instance: None, source, controller, by: printed_link(cx, source, index), spell: false };
+    // One its source no longer has (`NO_REPLACEMENT`) does nothing.
+    let Some(asker) = printed_asker(cx, source, index, controller) else { return };
     let before = *proposal;
     let mut after = before;
     if let (Some(types), Proposal::ManaProduction(m)) = (def.mana_types, &mut after) {
@@ -2476,7 +2518,7 @@ fn carry_out(cx: &mut Cx, mut rest: Vec<Afterward>) {
                     used_up(cx, effect.timestamp);
                 }
                 let Some(then) = cx.cards().get(card).granted_preventions[index as usize].then else { continue };
-                let asker = Asker { instance: None, source: effect.source, controller: effect.controller, by: None, spell: false };
+                let asker = granted_prevention_asker(&*cx, &effect, card, index);
                 let applied = cx.lineage.clone();
                 let with = cx.effect_text(&effect, |cx| {
                     run_then(cx, &applied, effect.source, effect.controller, |cx| then(cx, &asker, effect.affected, &parts))
@@ -2508,7 +2550,7 @@ fn apply_granted(
     added: &mut Vec<DamageComponent>,
 ) -> bool {
     let (apply, then) = (def.apply, def.then);
-    let asker = Asker { instance: None, source, controller: e.controller, by: None, spell: false };
+    let Some(asker) = granted_asker(&*cx, source, &e) else { return false };
     let before = *proposal;
     let reads = WithWords::effect(&*cx, &e);
     let mut after = before;
@@ -2576,7 +2618,7 @@ fn plus_of(
 ) {
     let def = printed_replacement(cx, source, index);
     let (Some(plus), Proposal::TokenCreation(t)) = (def.plus, part) else { return };
-    let asker = Asker { instance: None, source, controller: printed_controller(cx, source, index, part), by: printed_link(cx, source, index), spell: false };
+    let Some(asker) = printed_asker(cx, source, index, printed_controller(cx, source, index, part)) else { return };
     let mut for_the_event = Vec::new();
     for p in plus(cx, &asker, t) {
         let group = |count| TokenCreation { controller: t.controller, token: p.token, copy: p.copy, count };
@@ -2692,13 +2734,14 @@ fn reshape(cx: &Cx, c: &Candidate, proposal: &mut Proposal) {
     match c.origin {
         Origin::Printed => {
             let def = printed_replacement(cx, c.source, c.index);
-            let asker = Asker { instance: None, source: c.source, controller: controller_of(cx, c.source, proposal), by: printed_link(cx, c.source, c.index), spell: false };
+            let Some(asker) = printed_asker(cx, c.source, c.index, controller_of(cx, c.source, proposal)) else { return };
             def.reshape(cx, &asker, proposal);
         }
         Origin::Granted(timestamp) => {
             let Some((e, def)) = granted(cx, timestamp) else { return };
+            let Some(asker) = granted_asker(cx, c.source, e) else { return };
             let reads = WithWords::effect(cx, &e);
-            (def.apply)(&reads, &Asker { instance: None, source: c.source, controller: e.controller, by: None, spell: false }, e.affected, proposal);
+            (def.apply)(&reads, &asker, e.affected, proposal);
         }
         // No other kind of effect applies to the mana a permanent produces.
         _ => {}
@@ -2768,8 +2811,8 @@ pub(crate) fn mana_outcomes(cx: &Cx, production: ManaProduction) -> Vec<ManaProd
             }
             let alternatives = if c.origin == Origin::Printed {
                 let def = printed_replacement(cx, c.source, c.index);
-                if let (Some(types), Proposal::ManaProduction(m)) = (def.mana_types, proposal) {
-                    let asker = Asker { instance: None, source: c.source, controller: controller_of(cx, c.source, &proposal), by: printed_link(cx, c.source, c.index), spell: false };
+                if let (Some(types), Proposal::ManaProduction(m)) = (def.mana_types, proposal)
+                    && let Some(asker) = printed_asker(cx, c.source, c.index, controller_of(cx, c.source, &proposal)) {
                     let choices = { let _others = cx.others_text(); types(cx, &asker, m.permanent, m.player) };
                     choices.into_iter().map(|mana| {
                         let mut next = m;
@@ -2809,11 +2852,12 @@ pub(crate) fn combination_types(cx: &Cx, permanent: ObjectId, player: PlayerId, 
     if total.is_none() {
         for &id in cx.s().battlefield() {
             if !live(cx.s(), id) || cx.lost_all_abilities(id) { continue; }
-            for (index, (def, by)) in printed_replacements(cx, id).enumerate() {
+            for (index, printed) in printed_replacements(cx, id).enumerate() {
+                let def = printed.def;
                 if def.kind != ReplacementKind::ManaProduction || def.in_graveyard
                     || cx.lineage.contains(&(id, index as u8, Origin::Printed)) { continue; }
                 let Some(rule) = def.fixed_mana else { continue };
-                let asker = Asker { instance: None, source: id, controller: cx.controller(id), by, spell: false };
+                let asker = printed.asker(cx, id, cx.controller(id), RuleList::Replacements);
                 if (rule.source)(cx, &asker, permanent, player) && rule.minimum > 1 {
                     bounds.push(rule.minimum);
                 }
@@ -2872,7 +2916,7 @@ pub(crate) fn shields(cx: &Cx, d: &DamageEvent) -> Option<(ObjectId, u32)> {
         }
         let def = &cx.cards().get(card).granted_preventions[index as usize];
         let reads = WithWords::effect(cx, &e);
-        if (def.applies)(&reads, &Asker { instance: None, source: e.source, controller: e.controller, by: None, spell: false }, e.affected, d) {
+        if (def.applies)(&reads, &granted_prevention_asker(cx, &e, card, index), e.affected, d) {
             found = Some(found.map_or((e.source, u32::from(left)), |(s, n)| (s, n + u32::from(left))));
         }
     }
@@ -3325,7 +3369,7 @@ fn is_prevention(origin: Origin) -> bool {
 }
 fn specific(cx: &Cx, key: Applied) -> Option<PreventionAmountFn> {
     if key.2 == Origin::Prevention
-        && let PreventionAmount::Specific(amount) = printed_prevention(cx, key.0, key.1).0.amount
+        && let PreventionAmount::Specific(amount) = printed_prevention(cx, key.0, key.1).amount
     {
         Some(amount)
     } else {
@@ -4395,7 +4439,7 @@ mod tests {
         let link = Some(g.cards.component_link(&g.state, id, lower));
         let frame = g.state.agenda.len() - 1;
         let cx = Cx { g: &mut g, frame, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
-        let texts: Vec<_> = source_texts_linked(&cx, id).map(|(d, l)| (d.name, l)).collect();
+        let texts: Vec<_> = source_texts_linked(&cx, id).map(|(c, l)| (cx.cards().get(c).name, l)).collect();
         assert_eq!(texts, [(FILLER.name, None), (DOUBLER.name, link), (GAINER.name, link), (PEACE.name, None)]);
     }
 

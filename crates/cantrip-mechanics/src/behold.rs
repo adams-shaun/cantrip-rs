@@ -102,8 +102,8 @@ pub fn jace(q: &dyn Query, _: &Asker, id: ObjectId) -> bool {
 /// shows the permanents that qualify and the whole hand, and is asked whenever the hand has a card, even with nothing to
 /// behold: asking only when the hand holds a card that qualifies would tell the other seats it does (CR 400.2). With no
 /// such permanent and an empty hand, nobody is asked.
-fn behold_one(g: &mut dyn Game, player: PlayerId, source: ObjectId, except: Option<ObjectId>, filter: ObjectFilter, quality: &'static str) -> Result<bool, Suspend> {
-    let asker = Asker { instance: None, source, controller: player, by: None, spell: false };
+fn behold_one(g: &mut dyn Game, asker: Asker, player: PlayerId, except: Option<ObjectId>, filter: ObjectFilter, quality: &'static str) -> Result<bool, Suspend> {
+    let source = asker.source;
     let mut shown = g.permanents_of(player);
     shown.retain(|&id| Some(id) != except && filter(&*g, &asker, id));
     shown.extend(g.state().zone(Zone::hand(player)).iter().copied().filter(|&id| Some(id) != except));
@@ -121,15 +121,19 @@ fn behold_one(g: &mut dyn Game, player: PlayerId, source: ObjectId, except: Opti
 /// they beheld. Asked as `behold_one` says: nobody with nothing to behold and an empty hand. Theorist's Sanctum prints it with
 /// a Jace.
 pub fn as_enters(g: &mut dyn Game, entering: &Entering, filter: ObjectFilter, quality: &'static str) -> Result<bool, Suspend> {
-    behold_one(g, entering.controller, entering.object, Some(entering.object), filter, quality)
+    // Asked as the card's "as this enters" replacement effect (CR 614.12), a static ability of its text.
+    let card = g.card_table().current(g.obj(entering.object));
+    let asker = Asker::rule(g.card_table(), g.state(), entering.object, entering.controller, None, card, RuleList::Enters, 0);
+    behold_one(g, asker, entering.controller, Some(entering.object), filter, quality)
 }
 
-/// "You may behold a [quality]" as a spell or ability resolves (CR 701.4a, 608.2d): `player` may choose a permanent they
+/// "You may behold a [quality]" as a spell or ability resolves (CR 701.4a, 608.2d): its controller may choose a permanent they
 /// control or reveal a card in their hand that passes `filter`, read as the source's text says it. Whether they beheld; "if
 /// you do" follows it. Asked as `behold_one` says: nobody with nothing to behold and an empty hand. Sarkhan, Dragon Ascendant
 /// prints it with a Dragon.
-pub fn on_resolution(g: &mut dyn Game, player: PlayerId, source: ObjectId, filter: ObjectFilter, quality: &'static str) -> Result<bool, Suspend> {
-    behold_one(g, player, source, None, filter, quality)
+pub fn on_resolution(g: &mut dyn Game, item: &StackItem, filter: ObjectFilter, quality: &'static str) -> Result<bool, Suspend> {
+    let asker = g.item_asker(item, item.controller);
+    behold_one(g, asker, item.controller, None, filter, quality)
 }
 
 /// "Behold a [quality] and exile it" (Champion of the Clachan, Champions of the Shoal) as an additional cost to cast a

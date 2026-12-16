@@ -2996,8 +2996,17 @@ pub enum ZoneReason {
 }
 
 impl AbilityRef {
-    /// Delayed abilities are numbered after a card's printed ones.
+    /// Delayed abilities are numbered after a card's printed ones, up to the band of its rules (`RULE`); the indexes past
+    /// that band are read as delayed ones too, as they always were (a spell's stack item names `u8::MAX`).
     pub const DELAYED: u8 = 128;
+    /// The band a card's rules beside its abilities are named in, each a static ability of the card (or, for a list of
+    /// what a resolved spell or ability of it does for a duration, that effect's rule) with no place in an ability list:
+    /// the kth of them, counted through the kinds of `cantrip_api::RuleList` in order and each kind's list in order
+    /// (`CardTable::rule`) - its place in the text, as an `Asker` names what is asking (`Asking::Ability`). The kinds with a
+    /// band of their own above (`GRANTED_WAY` and the rest) are named there and not counted here.
+    pub const RULE: u8 = 160;
+    /// How many rules one card can have named in `RULE`'s band (`CardTable::new` checks every card's).
+    pub const RULES: u8 = 95;
     /// Madness's linked triggered ability (CR 702.35a): the core's own, not an entry of any card's list.
     pub const MADNESS: u8 = 127;
     /// Rebound's delayed triggered ability (CR 702.88a): the core's own.
@@ -3161,7 +3170,18 @@ impl AbilityRef {
     }
 
     pub fn is_delayed(self) -> bool {
-        self.index >= AbilityRef::DELAYED
+        self.index >= AbilityRef::DELAYED && self.as_rule().is_none()
+    }
+
+    /// The `place`th of `card`'s rules beside its abilities (`RULE`).
+    pub fn rule(card: CardId, place: usize) -> AbilityRef {
+        debug_assert!(place < Self::RULES as usize);
+        AbilityRef { card, index: Self::RULE + place as u8 }
+    }
+
+    /// Which of its card's rules beside its abilities this names (`RULE`), if it names one.
+    pub fn as_rule(self) -> Option<usize> {
+        self.band(Self::RULE, Self::RULES)
     }
 }
 

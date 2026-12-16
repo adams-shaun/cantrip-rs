@@ -139,7 +139,7 @@ fn an_aura_spell_targets_the_artifact_and_resolving_is_judged_as_it_would_attach
         let guardian = put(&mut g, &GUARDIAN, Zone::BATTLEFIELD);
         let relic = put(&mut g, &RELIC, Zone::BATTLEFIELD);
         let spell = put(&mut g, &AURA, Zone::STACK);
-        let asker = Asker { instance: None, source: spell, controller: YOU, by: None, spell: true };
+        let asker = Asker::spell(spell, YOU);
         assert!(crate::layers::can_target(g.cards, &g.state, &g.log, &asker, Target::Object(relic)), "no targeting restriction (CR 303.4a)");
         tap(&mut g, guardian, tapped_by_then);
         resolve_spell(&mut g, spell, relic);

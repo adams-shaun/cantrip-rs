@@ -23,8 +23,10 @@ fn rules<'a>(q: &'a dyn Query, cards: Option<&'a CardTable>, player: PlayerId) -
                 let text = q.linked_card(card);
                 Linked { object: source, text, acquired: q.state().copy_acquired(source, text) }
             });
-            let asker = Asker { source, controller: obj.controller, by, spell: false, instance: None };
-            q.card(card).untap_limits.iter().filter(move |r| !q.lost_all_abilities(source) && (r.applies)(q, &asker, player)).map(move |r| (asker, r))
+            q.card(card).untap_limits.iter().enumerate().filter_map(move |(k, r)| {
+                let asker = Asker::rule(q.card_table(), q.state(), source, obj.controller, by, card, RuleList::UntapLimits, k);
+                (!q.lost_all_abilities(source) && (r.applies)(q, &asker, player)).then_some((asker, r))
+            })
         })
     })
 }

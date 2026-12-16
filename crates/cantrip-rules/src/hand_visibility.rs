@@ -30,9 +30,9 @@ pub(crate) fn mask(q: &dyn Query, cards: &CardTable) -> u8 {
     }
     let mut mask = 0;
     for controller in s.apnap() {
-        permissions::each_play_rule(q, cards, controller, false, |source, rule| {
+        permissions::each_play_rule_named(q, cards, controller, false, |source, ability, rule| {
             if let PlayRule::HandRevealed(applies) = rule {
-                let asker = Asker::new(source, controller);
+                let asker = permissions::play_rule_asker(q, cards, controller, Grant { object: source, ability });
                 for player in s.apnap() {
                     if applies(q, &asker, player) {
                         mask |= 1 << player.0;

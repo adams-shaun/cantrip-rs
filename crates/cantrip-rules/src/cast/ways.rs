@@ -1205,7 +1205,7 @@ fn could_cast_transformed_where_it_is(cx: &Cx, card: ObjectId) -> bool {
         return false;
     }
     let _face_up = layers::judged_face_up(cx.s(), card);
-    let asker = Asker { instance: None, source: card, controller: player, by: None, spell: true };
+    let asker = Asker::spell(card, player);
     if !cast_only_if_met(cx, back, &asker) {
         return false;
     }

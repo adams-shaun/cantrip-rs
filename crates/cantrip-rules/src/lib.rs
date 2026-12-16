@@ -1621,7 +1621,7 @@ impl Game {
                 return false;
             }
             let reads = cast::as_cast::WithWords::effect(self, effect);
-            (rule.applies)(&reads, &Asker::new(effect.source, effect.controller), about, id)
+            (rule.applies)(&reads, &static_rules::lasting_asker(self, effect, RuleList::LastingRules, card, usize::from(index)), about, id)
         })
     }
 
@@ -3386,6 +3386,12 @@ impl Cx<'_> {
     /// ability it is (CR 113.2c, 607.5): its instance and its link (`layers::acquired_instance`), worked out only where an
     /// effect could have given anything an ability.
     pub(crate) fn triggered_asker(&self, source: ObjectId, controller: PlayerId, chars: &Chars, nth: usize, ability: AbilityRef) -> Asker {
+        let (instance, by) = self.triggered_instance(source, chars, nth, ability);
+        Asker::ability(source, controller, instance, by)
+    }
+
+    /// The instance of `triggered_asker`'s ability, and its link.
+    pub(crate) fn triggered_instance(&self, source: ObjectId, chars: &Chars, nth: usize, ability: AbilityRef) -> (AbilityInstance, Option<Linked>) {
         let (mut by, mut instance) = (None, Acquired::OWN);
         if layers::acquisition_possible(self.cards(), self.s())
             && let Some(slot) = chars.abilities.iter().enumerate().filter(|(_, a)| a.is_some()).nth(nth).map(|(slot, _)| slot)
@@ -3394,7 +3400,7 @@ impl Cx<'_> {
             (acquired, instance) = layers::acquired_instance(self.cards(), self.s(), &self.g.log, source, chars, slot);
             by = layers::given_link(self.cards(), self.s(), source, ability, acquired);
         }
-        Asker { instance: Some(AbilityInstance::new(ability, instance)), source, controller, by, spell: false }
+        (AbilityInstance::new(ability, instance), by)
     }
 
     /// `link_nth` of `source` as it is now, its characteristics worked out only where an effect could have given it an

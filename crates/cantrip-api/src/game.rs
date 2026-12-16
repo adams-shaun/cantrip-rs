@@ -289,13 +289,14 @@ impl From<&'static Question> for Wording {
 pub fn may_cause(q: &dyn Query, causer: PlayerId, player: PlayerId, kind: CauseKind) -> bool {
     for &id in q.state().battlefield() {
         let o = q.obj(id);
-        let def = q.card(q.card_table().current(o));
+        let card = q.card_table().current(o);
+        let def = q.card(card);
         // A permanent that has lost all its abilities has no such rule (CR 613.1f).
         if def.cause_rules.is_empty() || q.lost_all_abilities(id) {
             continue;
         }
-        let asker = Asker { instance: None, source: id, controller: o.controller, by: None, spell: false };
-        if def.cause_rules.iter().any(|rule| !rule(q, &asker, causer, player, kind)) {
+        let asker = |k| Asker::rule(q.card_table(), q.state(), id, o.controller, None, card, crate::RuleList::CauseRules, k);
+        if def.cause_rules.iter().enumerate().any(|(k, rule)| !rule(q, &asker(k), causer, player, kind)) {
             return false;
         }
     }
@@ -996,7 +997,8 @@ pub trait Query {
     /// it makes as it resolves is asked with.
     fn item_asker(&self, item: &StackItem, controller: PlayerId) -> Asker {
         let by = self.linked(item);
-        Asker { instance: None, source: item.object, controller, by: (by != self.text_linked(item.object)).then_some(by), spell: item.kind == StackKind::Spell }
+        let asks = if item.kind == StackKind::Spell { crate::Asking::Spell } else { crate::Asking::Ability(item.asked()) };
+        Asker::asking(item.object, controller, asks, (by != self.text_linked(item.object)).then_some(by))
     }
 
     /// The object `left` became when it moved to a public zone, if that object is still where the move put it (CR 400.7e):

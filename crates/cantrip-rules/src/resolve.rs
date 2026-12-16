@@ -785,7 +785,7 @@ pub(crate) fn triggered_effect(cx: &mut Cx, item: &StackItem, def: &TriggeredDef
         Ok(())
     } else {
         Game::add_mana_in_any_combination(cx,
-            &Asker::new(item.object, item.controller), combination.colors, count)
+            &cx.item_asker(item, item.controller), combination.colors, count)
     }
 }
 

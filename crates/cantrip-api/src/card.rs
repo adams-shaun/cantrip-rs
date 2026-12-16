@@ -750,6 +750,14 @@ pub type Condition = fn(&dyn Query, &Asker) -> bool;
 pub type ObjectFilter = fn(&dyn Query, &Asker, ObjectId) -> bool;
 
 
+/// What is asking: a spell (CR 112.1), or an ability (CR 113.1) - activated, triggered or static, a static one by its place
+/// in the text (`RuleList`, `CardTable::rule`) - and which instance of it (CR 113.2c).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Asking {
+    Spell,
+    Ability(AbilityInstance),
+}
+
 /// Who is doing something with what: the source and the player controlling it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Asker {
@@ -792,6 +800,41 @@ impl Asker {
     /// differs from the text `source` has.
     pub const fn ability(source: ObjectId, controller: PlayerId, instance: AbilityInstance, by: Option<Linked>) -> Asker {
         Asker { instance: Some(instance), source, controller, by, spell: false }
+    }
+
+    /// `source`, controlled by `controller`, asking as `asks` says; `by` as linked abilities know it, where that differs from
+    /// the text `source` has.
+    pub const fn asking(source: ObjectId, controller: PlayerId, asks: Asking, by: Option<Linked>) -> Asker {
+        match asks {
+            Asking::Spell => Asker { instance: None, source, controller, by, spell: true },
+            Asking::Ability(instance) => Asker::ability(source, controller, instance, by),
+        }
+    }
+
+    /// The `k`th rule of `kind` that the text `card` of `source` lists beside its abilities (`RuleList`), asking: a static
+    /// ability of `source`, by its place in the text (`CardTable::rule`), controlled by `controller`; `by` as linked abilities
+    /// know it, where that differs from the text `source` has (`CardTable::texts_linked`).
+    #[allow(clippy::too_many_arguments)]
+    pub fn rule(cards: &CardTable, s: &GameState, source: ObjectId, controller: PlayerId, by: Option<Linked>, card: CardId, kind: RuleList, k: usize) -> Asker {
+        Asker::ability(source, controller, cards.rule_instance(s, source, by, card, kind, k), by)
+    }
+
+    /// What is asking.
+    pub const fn asks(&self) -> Asking {
+        match self.instance {
+            Some(instance) => Asking::Ability(instance),
+            None => Asking::Spell,
+        }
+    }
+
+    /// Whether a spell is asking (`Asking::Spell`).
+    pub const fn is_spell(&self) -> bool {
+        self.spell
+    }
+
+    /// The ability asking, if an ability is (`Asking::Ability`).
+    pub const fn instance(&self) -> Option<AbilityInstance> {
+        self.instance
     }
 
     /// Which spell or ability this is, as it targets (`TargetingForbid`, `Targeter`): a spell, the face of its card it is
@@ -5130,101 +5173,150 @@ impl Listeners {
     }
 }
 
-/// Declares `RuleList`: each variant with what makes a card have it.
+/// Declares `RuleList`: each variant with how many rules of its kind a card lists.
 macro_rules! rule_lists {
-    ($($name:ident => |$d:ident| $present:expr,)*) => {
-        /// The rules a card lists beside its abilities that are asked of the permanents (and emblems) where they function, one
-        /// kind of question each - "can't cast spells from" (`CardDef::cast_rules`), "can't lose the game" (`loss_rules`), a way
-        /// of casting it gives (`granted_ways`) - each named for the field of `CardDef` it is. What `CardTable::rule_lists` records
-        /// of each card, so that the layers' list of sources for a position (`StaticSources::rules`) knows which objects' texts
-        /// have each, and a question visits only those. A card has one exactly where `present` says, the one place that names
-        /// the field each reads.
+    (sourced { $($name:ident => |$d:ident| $count:expr,)* } asked { $($asked:ident => |$e:ident| $asked_count:expr,)* }) => {
+        /// The rules a card lists beside its abilities, one kind of question each - "can't cast spells from"
+        /// (`CardDef::cast_rules`), "can't lose the game" (`loss_rules`), a way of casting it gives (`granted_ways`), a
+        /// replacement effect (`replacements`) - each named for the field of `CardDef` it is, and how many a card lists of each:
+        /// the one place that names the field each reads.
+        ///
+        /// Each is a static ability of the card (or a rule of what a resolved spell or ability of it does for a duration), and
+        /// its place in the text is counted through these kinds in order and each kind's list in order (`CardTable::rule`):
+        /// what an `Asker` names it by (`Asking::Ability`, `AbilityRef::RULE`).
+        ///
+        /// The first kinds (`SOURCED`) are asked of the permanents (and emblems) where they function: what `CardTable::rule_lists`
+        /// records of each card, so that the layers' list of sources for a position (`StaticSources::rules`) knows which objects'
+        /// texts have each, and a question visits only those. The others are found otherwise, each where it is asked.
         #[derive(Clone, Copy, Debug, PartialEq, Eq)]
         #[repr(u8)]
         pub enum RuleList {
             $($name,)*
+            $($asked,)*
         }
 
         impl RuleList {
             /// Every kind, in order.
-            pub const ALL: &'static [RuleList] = &[$(RuleList::$name,)*];
+            pub const ALL: &'static [RuleList] = &[$(RuleList::$name,)* $(RuleList::$asked,)*];
+
+            /// The kinds the layers' sources for a position keep (`CardTable::rule_lists`), in order: the first of `ALL`.
+            pub const SOURCED: &'static [RuleList] = &[$(RuleList::$name,)*];
+
+            /// How many rules of this kind `d` lists.
+            pub fn count(self, d: &CardDef) -> usize {
+                match self {
+                    $(RuleList::$name => { let $d = d; $count })*
+                    $(RuleList::$asked => { let $e = d; $asked_count })*
+                }
+            }
 
             /// Whether `d` lists rules of this kind.
             pub fn present(self, d: &CardDef) -> bool {
-                match self {
-                    $(RuleList::$name => { let $d = d; $present })*
-                }
+                self.count(d) > 0
             }
         }
     };
 }
 
 rule_lists! {
-    ManaKept => |d| !d.mana_kept.is_empty(),
-    ManaLostBecomes => |d| !d.mana_lost_becomes.is_empty(),
-    CastRules => |d| !d.cast_rules.is_empty(),
-    SpellRules => |d| !d.spell_rules.is_empty(),
-    EnterRules => |d| !d.enter_rules.is_empty(),
-    PermanentEnterRules => |d| !d.permanent_enter_rules.is_empty(),
-    LandPlayRules => |d| !d.land_play_rules.is_empty(),
-    UnpreventableDamage => |d| !d.unpreventable_damage.is_empty(),
-    UnredirectableDamage => |d| !d.unredirectable_damage.is_empty(),
-    UncounterableAbilities => |d| !d.uncounterable_abilities.is_empty(),
-    DamageStays => |d| !d.damage_stays.is_empty(),
-    ZeroLoyaltyStays => |d| !d.zero_loyalty_stays.is_empty(),
-    AttackLimits => |d| !d.attack_limits.is_empty(),
-    LegendRuleExempt => |d| !d.legend_rule_exempt.is_empty(),
-    AttacksAsThoughHaste => |d| !d.attacks_as_though_haste.is_empty(),
-    AttackCosts => |d| !d.attack_costs.is_empty(),
-    AttackCostRules => |d| !d.attack_cost_rules.is_empty(),
-    BlockCosts => |d| !d.block_costs.is_empty(),
-    SpendAnyMana => |d| !d.spend_any_mana.is_empty(),
-    SpendAsThough => |d| !d.spend_as_though.is_empty(),
-    ActivateAsThoughHaste => |d| !d.activate_as_though_haste.is_empty(),
-    StationsByToughness => |d| !d.stations_by_toughness.is_empty(),
-    DamageByToughness => |d| !d.damage_by_toughness.is_empty(),
-    DamageByAbsolutePower => |d| !d.damage_by_absolute_power.is_empty(),
-    FlashRules => |d| !d.flash_rules.is_empty(),
-    SpellGains => |d| !d.spell_gains.is_empty(),
-    AbilityAlternatives => |d| !d.ability_alternatives.is_empty(),
-    InstantActivation => |d| !d.instant_activation.is_empty(),
-    BlockRequirements => |d| !d.block_requirements.is_empty(),
-    MustBeBlocked => |d| !d.must_be_blocked.is_empty(),
-    SkipSteps => |d| !d.skip_steps.is_empty(),
-    CombatGroups => |d| !d.combat_groups.is_empty(),
-    ActivationAllowances => |d| !d.activation_allowances.is_empty(),
-    LifeForSymbols => |d| !d.life_for_symbols.is_empty(),
-    ControlBans => |d| !d.control_bans.is_empty(),
-    CantLoseLife => |d| !d.cant_lose_life.is_empty(),
-    LossRules => |d| !d.loss_rules.is_empty(),
-    CantDraw => |d| !d.cant_draw.is_empty(),
-    CoinFlipRules => |d| !d.coin_flip_rules.is_empty(),
-    WinRules => |d| !d.win_rules.is_empty(),
-    InfectDamageTo => |d| !d.infect_damage_to.is_empty(),
-    ColorlessDamageSources => |d| !d.colorless_damage_sources.is_empty(),
-    CounterBans => |d| !d.counter_bans.is_empty(),
-    PlayerCounterBans => |d| !d.player_counter_bans.is_empty(),
-    CostBans => |d| !d.cost_bans.is_empty(),
-    UntapBans => |d| !d.untap_bans.is_empty(),
-    PhaseInBans => |d| !d.phase_in_bans.is_empty(),
-    CantBecomeUntapped => |d| !d.cant_become_untapped.is_empty(),
-    FaceUpBans => |d| !d.face_up_bans.is_empty(),
-    SuspectBans => |d| !d.suspect_bans.is_empty(),
-    SacrificeBans => |d| !d.sacrifice_bans.is_empty(),
-    RegenerationBans => |d| !d.regeneration_bans.is_empty(),
-    GrantedWays => |d| !d.granted_ways.is_empty(),
-    ExileCasts => |d| !d.exile_casts.is_empty(),
-    SpellAlternatives => |d| !d.spell_alternatives.is_empty(),
-    ExhaustAsThoughUnactivated => |d| d.exhaust_as_though_unactivated,
-    CastLimit => |d| d.cast_limit > 0,
+    sourced {
+        ManaKept => |d| d.mana_kept.len(),
+        ManaLostBecomes => |d| d.mana_lost_becomes.len(),
+        CastRules => |d| d.cast_rules.len(),
+        SpellRules => |d| d.spell_rules.len(),
+        EnterRules => |d| d.enter_rules.len(),
+        PermanentEnterRules => |d| d.permanent_enter_rules.len(),
+        LandPlayRules => |d| d.land_play_rules.len(),
+        UnpreventableDamage => |d| d.unpreventable_damage.len(),
+        UnredirectableDamage => |d| d.unredirectable_damage.len(),
+        UncounterableAbilities => |d| d.uncounterable_abilities.len(),
+        DamageStays => |d| d.damage_stays.len(),
+        ZeroLoyaltyStays => |d| d.zero_loyalty_stays.len(),
+        AttackLimits => |d| d.attack_limits.len(),
+        LegendRuleExempt => |d| d.legend_rule_exempt.len(),
+        AttacksAsThoughHaste => |d| d.attacks_as_though_haste.len(),
+        AttackCosts => |d| d.attack_costs.len(),
+        AttackCostRules => |d| d.attack_cost_rules.len(),
+        BlockCosts => |d| d.block_costs.len(),
+        SpendAnyMana => |d| d.spend_any_mana.len(),
+        SpendAsThough => |d| d.spend_as_though.len(),
+        ActivateAsThoughHaste => |d| d.activate_as_though_haste.len(),
+        StationsByToughness => |d| d.stations_by_toughness.len(),
+        DamageByToughness => |d| d.damage_by_toughness.len(),
+        DamageByAbsolutePower => |d| d.damage_by_absolute_power.len(),
+        FlashRules => |d| d.flash_rules.len(),
+        SpellGains => |d| d.spell_gains.len(),
+        AbilityAlternatives => |d| d.ability_alternatives.len(),
+        InstantActivation => |d| d.instant_activation.len(),
+        BlockRequirements => |d| d.block_requirements.len(),
+        MustBeBlocked => |d| d.must_be_blocked.len(),
+        SkipSteps => |d| d.skip_steps.len(),
+        CombatGroups => |d| d.combat_groups.len(),
+        ActivationAllowances => |d| d.activation_allowances.len(),
+        LifeForSymbols => |d| d.life_for_symbols.len(),
+        ControlBans => |d| d.control_bans.len(),
+        CantLoseLife => |d| d.cant_lose_life.len(),
+        LossRules => |d| d.loss_rules.len(),
+        CantDraw => |d| d.cant_draw.len(),
+        CoinFlipRules => |d| d.coin_flip_rules.len(),
+        WinRules => |d| d.win_rules.len(),
+        InfectDamageTo => |d| d.infect_damage_to.len(),
+        ColorlessDamageSources => |d| d.colorless_damage_sources.len(),
+        CounterBans => |d| d.counter_bans.len(),
+        PlayerCounterBans => |d| d.player_counter_bans.len(),
+        CostBans => |d| d.cost_bans.len(),
+        UntapBans => |d| d.untap_bans.len(),
+        PhaseInBans => |d| d.phase_in_bans.len(),
+        CantBecomeUntapped => |d| d.cant_become_untapped.len(),
+        FaceUpBans => |d| d.face_up_bans.len(),
+        SuspectBans => |d| d.suspect_bans.len(),
+        SacrificeBans => |d| d.sacrifice_bans.len(),
+        RegenerationBans => |d| d.regeneration_bans.len(),
+        GrantedWays => |d| d.granted_ways.len(),
+        ExileCasts => |d| d.exile_casts.len(),
+        SpellAlternatives => |d| d.spell_alternatives.len(),
+        ExhaustAsThoughUnactivated => |d| usize::from(d.exhaust_as_though_unactivated),
+        CastLimit => |d| usize::from(d.cast_limit > 0),
+    }
+    asked {
+        CauseRules => |d| d.cause_rules.len(),
+        Enters => |d| usize::from(d.enters.is_some()),
+        CantGainLife => |d| d.cant_gain_life.len(),
+        AttacksDespiteDefender => |d| d.attacks_despite_defender.len(),
+        AttackRules => |d| d.attack_rules.len(),
+        Goads => |d| d.goads.len(),
+        TapPower => |d| d.tap_power.len(),
+        ActivationRules => |d| d.activation_rules.len(),
+        GrantedMiracles => |d| d.granted_miracles.len(),
+        LastingRules => |d| d.lasting_rules.len(),
+        UntapInOthersUntapSteps => |d| d.untap_in_others_untap_steps.len(),
+        TriggerRules => |d| d.trigger_rules.len(),
+        AdditionalTriggers => |d| d.additional_triggers.len(),
+        CostAdditions => |d| d.cost_additions.len(),
+        Replacements => |d| d.replacements.len(),
+        Preventions => |d| d.preventions.len(),
+        GrantedReplacements => |d| d.granted_replacements.len(),
+        GrantedPreventions => |d| d.granted_preventions.len(),
+        AsTurnedFaceUp => |d| usize::from(d.as_turned_face_up.is_some()),
+        AsTransforms => |d| usize::from(d.as_transforms.is_some()),
+        OpeningHand => |d| usize::from(d.opening_hand.is_some()),
+        StepBegin => |d| d.step_begin.len(),
+        TurnBegin => |d| d.turn_begin.len(),
+        LandwalkExceptions => |d| d.landwalk_exceptions.len(),
+        UntapLimits => |d| d.untap_limits.len(),
+        BlockersInstead => |d| d.blockers_instead.len(),
+        ManaCostSpendRules => |d| d.mana_cost_spend_rules.len(),
+        Companion => |d| usize::from(d.companion.is_some()),
+    }
 }
 
-// A set of kinds is a `u64`, a bit each.
-const _: () = assert!(RuleList::ALL.len() <= 64);
+// A set of the kinds the layers' sources keep is a `u64`, a bit each; every kind's place is a `u8`.
+const _: () = assert!(RuleList::SOURCED.len() <= 64 && RuleList::ALL.len() <= 256);
 
 impl RuleList {
-    /// Its bit in a set of kinds (`RuleList::set`, `CardTable::rule_lists`).
+    /// Its bit in a set of kinds (`RuleList::set`, `CardTable::rule_lists`): one of `SOURCED`.
     pub const fn bit(self) -> u64 {
+        assert!((self as usize) < RuleList::SOURCED.len(), "only a kind the layers' sources keep has a bit");
         1 << self as u8
     }
 
@@ -5233,9 +5325,15 @@ impl RuleList {
         kinds.iter().fold(0, |set, k| set | k.bit())
     }
 
-    /// The kinds `d` lists rules of, a bit each.
+    /// Whether a rule of this kind is named in a band of its own (`AbilityRef::granted_way` and the rest), not counted in
+    /// `AbilityRef::RULE`'s.
+    pub const fn banded(self) -> bool {
+        matches!(self, RuleList::GrantedWays | RuleList::ExileCasts | RuleList::SpellAlternatives | RuleList::AbilityAlternatives)
+    }
+
+    /// The kinds the layers' sources keep (`SOURCED`) that `d` lists rules of, a bit each.
     pub fn of(d: &CardDef) -> u64 {
-        RuleList::ALL.iter().filter(|k| k.present(d)).fold(0, |set, k| set | k.bit())
+        RuleList::SOURCED.iter().filter(|k| k.present(d)).fold(0, |set, k| set | k.bit())
     }
 }
 
@@ -5346,6 +5444,12 @@ pub struct CardTable {
     /// battlefield and emblem sources of each kind as the layers' sources for a position are found (`StaticSources::rules`),
     /// never to ask the table.
     pub rule_lists: Vec<u64>,
+    /// Per card: where its rules' places start in `rule_places` (`CardTable::rule`), or `u32::MAX` for a card that lists
+    /// none counted in `AbilityRef::RULE`'s band.
+    rule_base: Vec<u32>,
+    /// For each card with rules, a place for each kind of `RuleList` in order: how many of its rules come before that kind's
+    /// first.
+    rule_places: Vec<u8>,
     /// Per card: it gives players keyword abilities (`CardDef::player_keywords`) or protection (`CardDef::player_protection`).
     /// Read to find the few battlefield sources of one.
     pub player_keywords: Vec<bool>,
@@ -6215,6 +6319,24 @@ impl CardTable {
         let goads: Vec<bool> = cards.iter().map(|c| !c.goads.is_empty()).collect();
         let targeting_rules: Vec<bool> = cards.iter().map(|c| !c.targeting_rules.is_empty()).collect();
         let rule_lists: Vec<u64> = cards.iter().map(|c| RuleList::of(c)).collect();
+        // Each card's rules beside its abilities, numbered through the kinds in order (`CardTable::rule`); the kinds with a
+        // band of their own are named there.
+        let (mut rule_base, mut rule_places) = (Vec::with_capacity(cards.len()), Vec::new());
+        for card in &cards {
+            assert!(card.delayed.len() <= usize::from(AbilityRef::RULE - AbilityRef::DELAYED), "{}: too many delayed abilities to name", card.name);
+            let counts = RuleList::ALL.iter().map(|&kind| if kind.banded() { 0 } else { kind.count(card) });
+            if counts.clone().all(|n| n == 0) {
+                rule_base.push(u32::MAX);
+                continue;
+            }
+            rule_base.push(rule_places.len() as u32);
+            let mut place = 0;
+            for n in counts {
+                rule_places.push(place as u8);
+                place += n;
+            }
+            assert!(place <= usize::from(AbilityRef::RULES), "{}: {place} rules beside its abilities, more than can be named", card.name);
+        }
         let player_keywords: Vec<bool> = cards.iter().map(|c| !c.player_keywords.is_empty() || !c.player_protection.is_empty()).collect();
         // Like `look_back`: one it prints, one it lists to give, or any a static ability of its own could give itself.
         let mana_triggers: Vec<bool> = cards
@@ -6331,6 +6453,8 @@ impl CardTable {
             goads,
             targeting_rules,
             rule_lists,
+            rule_base,
+            rule_places,
             player_keywords,
             mana_triggers,
             activation_triggers,
@@ -6713,6 +6837,37 @@ impl CardTable {
     /// double-faced card for either face, a Room for either door, any other card itself.
     pub fn linked_card(&self, id: CardId) -> CardId {
         self.wholes.get(id.0 as usize).copied().flatten().unwrap_or(id)
+    }
+
+    /// The `k`th rule of `kind` that `card` lists beside its abilities, as an ability of the card (`RuleList`): its place in
+    /// the text.
+    pub fn rule(&self, card: CardId, kind: RuleList, k: usize) -> AbilityRef {
+        match kind {
+            RuleList::GrantedWays => AbilityRef::granted_way(card, k),
+            RuleList::ExileCasts => AbilityRef::exile_cast(card, k),
+            RuleList::SpellAlternatives => AbilityRef::spell_alternative(card, k),
+            RuleList::AbilityAlternatives => AbilityRef::ability_alternative(card, k),
+            _ => {
+                let base = self.rule_base[card.0 as usize];
+                debug_assert!(base != u32::MAX && k < kind.count(self.get(card)), "{}: no rule {k} of {kind:?}", self.get(card).name);
+                AbilityRef::rule(card, usize::from(self.rule_places[base as usize + kind as usize]) + k)
+            }
+        }
+    }
+
+    /// `rule`, as the instance the object `source` has it in: the text `by` links it to, or the text it has now (`linked_to`).
+    pub fn rule_instance(&self, s: &GameState, source: ObjectId, by: Option<Linked>, card: CardId, kind: RuleList, k: usize) -> AbilityInstance {
+        self.instance_of(s, source, by, self.rule(card, kind, k))
+    }
+
+    /// `ability`, of the text of `source` it is printed on, as the instance `source` has it in: the text `by` links it to, or the
+    /// text it has now (`GameState::copy_acquired`), as `linked_to` reads it.
+    pub fn instance_of(&self, s: &GameState, source: ObjectId, by: Option<Linked>, ability: AbilityRef) -> AbilityInstance {
+        let acquired = match by {
+            Some(by) => by.acquired,
+            None => s.copy_acquired(source, self.linked_card(ability.card)),
+        };
+        AbilityInstance::new(ability, acquired)
     }
 
     /// An ability `source` has from the text it has now, as linked abilities know it (CR 607.1, 607.5; `Query::linked_to`):

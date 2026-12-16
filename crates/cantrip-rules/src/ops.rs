@@ -1404,7 +1404,8 @@ pub fn turn_face_up_as(cx: &mut Cx, id: ObjectId, player: PlayerId, megamorph: b
             let controller = cx.s().obj(id).controller;
             let doer = cx.doer.replace(controller);
             // Its own text as it is now, though an ability of the permanent's turns it up.
-            cx.own_text(false, |cx| as_turned_face_up(cx, &Asker { instance: None, source: id, controller, by, spell: false }));
+            let asker = Asker::rule(cx.cards(), cx.s(), id, controller, by, face, RuleList::AsTurnedFaceUp, 0);
+            cx.own_text(false, |cx| as_turned_face_up(cx, &asker));
             cx.doer = doer;
         }
     }
@@ -2999,7 +3000,7 @@ pub(crate) enum AttachedEntry {
 /// are applied (`prepare_entry`): None if it can't be put there at all - it is no longer the object it was (CR 400.7), one of
 /// `bans` (`static_rules::enter_bans`) keeps it where it is (CR 101.2, 101.3), or it is an instant or sorcery card (CR 304.4,
 /// 307.4). Shared by the move (`put_all_onto_battlefield_attached`) and the question asked before it (`could_enter_attached`).
-fn entering_attached(cx: &Cx, bans: &[(ObjectId, PlayerId, &'static CardDef, Option<Linked>)], id: ObjectId, controller: PlayerId, host: ObjectId) -> Option<Entering> {
+fn entering_attached(cx: &Cx, bans: &[crate::static_rules::RuleText], id: ObjectId, controller: PlayerId, host: ObjectId) -> Option<Entering> {
     if !live(cx.s(), id) || (!bans.is_empty() && crate::static_rules::enter_banned(cx, bans, id)) || instant_or_sorcery_entering(cx, id, false) {
         return None;
     }
@@ -3130,7 +3131,8 @@ pub fn turn_over(cx: &mut Cx, id: ObjectId) -> R<bool> {
         {
             let controller = cx.s().obj(id).controller;
             // Its own text as it is now, though an ability of the permanent's transforms it.
-            cx.own_text(false, |cx| as_transforms(cx, &Asker { instance: None, source: id, controller, by, spell: false }))?;
+            let asker = Asker::rule(cx.cards(), cx.s(), id, controller, by, face, RuleList::AsTransforms, 0);
+            cx.own_text(false, |cx| as_transforms(cx, &asker))?;
         }
     }
     cx.emit(Event::Transformed { object: id });

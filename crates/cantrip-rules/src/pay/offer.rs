@@ -862,10 +862,9 @@ fn cards_of<'c>(cx: &'c Cx, player: PlayerId, id: ObjectId) -> impl Iterator<Ite
 /// passes is judged again as it is paid.
 pub(crate) fn imposed_payable(cx: &Cx, sources: &[ObjectId], q: &dyn Query, player: PlayerId, costed: Costed, paid: Option<CostFor>, made: bool) -> bool {
     let added = cost_additions_as(cx, sources, q, player, costed);
-    let pays = |cx: &Cx| added.iter().all(|(by, cost)| {
+    let pays = |cx: &Cx| added.iter().all(|(asker, cost)| {
         // What may pay it is the static ability's filter's to say, in its own text.
         let _others = cx.others_text();
-        let asker = Asker { instance: None, source: *by, controller: player, by: None, spell: false };
         permanent_parts(cost).all(|p| cx.permanents_of(player).into_iter().filter(|&id| pays_permanents(cx, cost.taps(), &p, &asker, id, paid)).count() >= p.n as usize)
     });
     if added.is_empty() || pays(cx) {
@@ -975,9 +974,9 @@ pub(crate) fn permanent_parts(cost: &Cost) -> impl Iterator<Item = pay::PayPart>
 /// The permanents `player` controls that could pay the one part of `cost` that takes permanents, a cost to attack imposed by
 /// `source` (CR 508.1h): those the combat payment's own step would let them choose (`pay_scheduled_costs`), as it asks them -
 /// the payer's permanents, by the rule's filter read from its source and linked text.
-pub(crate) fn sacrifice_candidates(cx: &Cx, player: PlayerId, source: ObjectId, by: Option<Linked>, cost: &Cost) -> Vec<ObjectId> {
+pub(crate) fn sacrifice_candidates(cx: &Cx, player: PlayerId, source: ObjectId, by: Option<Linked>, asks: Asking, cost: &Cost) -> Vec<ObjectId> {
     let Some(part) = cost.parts.chosen_permanents() else { return Vec::new() };
-    let asker = Asker { instance: None, source, controller: player, by, spell: false };
+    let asker = Asker::asking(source, player, asks, by);
     cx.s().battlefield().iter().copied()
         .filter(|&id| live(cx.s(), id) && cx.s().obj(id).controller == player && pays_permanents(cx, cost.taps(), &part, &asker, id, None))
         .collect()

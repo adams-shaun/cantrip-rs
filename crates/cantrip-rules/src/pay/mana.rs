@@ -109,7 +109,7 @@ fn mana_cost_spend_answers(q: &dyn Query, cx: &Cx, player: PlayerId, spell: Obje
         .enumerate()
         .filter_map(|(at, e)| match e.kind {
             EffectKind::ManaCostRuleForOneSpell { card, index } if e.controller == player => {
-                let asker = Asker { instance: None, source: e.source, controller: e.controller, by: None, spell: false };
+                let asker = crate::static_rules::lasting_asker(q, e, RuleList::ManaCostSpendRules, card, usize::from(index));
                 let lets = cx.card(card).mana_cost_spend_rules.get(usize::from(index)).map_or(AnyMana::No, |rule| (rule.lets)(q, &asker, &spending));
                 (lets != AnyMana::No).then_some((at, lets))
             }

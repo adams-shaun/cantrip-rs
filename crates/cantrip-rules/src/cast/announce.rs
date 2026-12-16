@@ -736,7 +736,7 @@ pub(super) fn announce_optional(cx: &mut Cx, player: PlayerId, spell: ObjectId, 
     }
     // A spell that must choose more modes when it is paid ("choose both instead") can be cast that way only when that
     // many modes could be chosen (CR 700.2a, 601.2b): paying is not on offer otherwise.
-    let asker = Asker { instance: None, source: spell, controller: player, by: None, spell: true };
+    let asker = Asker::spell(spell, player);
     let modes_allow = def.modal.is_none_or(|modal| {
         modal.when_paid.is_none_or(|(least, _)| eligible_modes(cx, &asker, modal).len() >= least.max(1) as usize)
     });

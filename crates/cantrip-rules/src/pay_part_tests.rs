@@ -482,7 +482,7 @@ fn the_cards_exiled_from_the_hand_to_pay_less_are_a_step_of_the_payment() {
     let cost = Cost { parts: pay::PayParts::one_filtered(&EXILE_FOR_LESS, 0, any_creature), ..Cost::NONE }.and(part(&EXILE_FROM_HAND_LAST, 1));
     let helpers = Helpers { abilities_closed: true, ..Helpers::NONE };
     let scope = b.scope();
-    let extra = [(CostOrigin::PrintedAdditional, cost)];
+    let extra = [(CostOrigin::PrintedAdditional, cost, None)];
     let less = cost.parts.iter().next().unwrap();
     let lessened = [Lessened { origin: CostOrigin::PrintedAdditional, place: 0, part: less, objects: vec![hand[0]], could: hand.clone() }];
     let bill = Bill { extra: &extra, lessened: &lessened, ..Bill::of(YOU, source, scope, &Cost::NONE, ManaCost::ZERO, &helpers) };

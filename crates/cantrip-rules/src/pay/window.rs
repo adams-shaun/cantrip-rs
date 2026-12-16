@@ -112,7 +112,7 @@ pub(crate) fn mana_ability_options_as(cx: &Cx, player: PlayerId, window: ManaWin
             // The permanents a cost takes come with the activation, as its option's candidates - but tapped ones are chosen
             // as the activation is made, once its mana is paid (`activate_mana`, CR 605.3a, 601.2g-h).
             if let Some(p) = def.cost.parts.chosen_permanents().filter(|p| !p.rule.does.tapped) {
-                let asker = Asker { instance: None, source: id, controller: player, by, spell: false };
+                let asker = Asker::ability(id, player, AbilityInstance { ability, acquisition: instance_nth(cx, id, &chars, index) }, by);
                 option.target_candidates = cx
                     .permanents_of(player)
                     .into_iter()
@@ -132,7 +132,7 @@ pub(crate) fn mana_ability_options_as(cx: &Cx, player: PlayerId, window: ManaWin
                 // The part that sacrifices the permanent names it, with its own filter (`color_sacrifice_place`). Other permanent
                 // operations do not name the object whose producible mana the ability refers to.
                 let (mut colors, mut colorless) = (ColorSet::NONE, false);
-                let asker = Asker { instance: None, source: id, controller: player, by, spell: false };
+                let asker = Asker::ability(id, player, AbilityInstance { ability, acquisition: instance_nth(cx, id, &chars, index) }, by);
                 let mut candidates = Vec::new();
                 let Some(place) = color_sacrifice_place(def) else { continue };
                 let Some(part) = def.cost.parts.iter().nth(place) else { continue };
@@ -157,7 +157,7 @@ pub(crate) fn mana_ability_options_as(cx: &Cx, player: PlayerId, window: ManaWin
                 }
             } else if def.any_color {
                 option.color_choices = match def.colors_from {
-                    Some(from) => from(cx, &Asker { instance: None, source: id, controller: player, by, spell: false }),
+                    Some(from) => from(cx, &Asker::ability(id, player, AbilityInstance { ability, acquisition: instance_nth(cx, id, &chars, index) }, by)),
                     None if def.colors.is_empty() => ColorSet(0b11111),
                     None => def.colors,
                 };
@@ -201,7 +201,7 @@ pub(crate) fn mana_ability_options_as(cx: &Cx, player: PlayerId, window: ManaWin
                 continue;
             }
             if let Some(condition) = a.condition
-                && !condition(cx, &Asker { instance: None, source: id, controller: player, by: None, spell: false })
+                && !condition(cx, &Asker::ability(id, player, AbilityInstance { ability: ability_ref, acquisition: instance_nth(cx, id, &cx.chars(id), index) }, None))
             {
                 continue;
             }
@@ -449,7 +449,7 @@ fn activate_mana_worded(
         return Err(Stop::Cancel);
     }
     // CR 118.8, 605.3a: the additional costs static abilities apply to it, part of the total (CR 601.2f, 602.2b).
-    let mut imposed: Vec<_> = chosen_cost.into_iter().map(|part| (CostOrigin::CastingWay, part)).collect();
+    let mut imposed: Vec<_> = chosen_cost.into_iter().map(|part| (CostOrigin::CastingWay, part, None)).collect();
     imposed.extend(cost_additions(cx, &changers, player, costed));
     note_activation(cx, source, index as usize, def);
     // How it was given, read before any cost moves the source (CR 113.7a).
@@ -460,7 +460,7 @@ fn activate_mana_worded(
     let scope = PaymentScope::ManaAbility { linked: Linked { object: source, text: cx.g.cards.linked_card(ability.card), acquired }, asker: Asker::ability(source, player, instance, by), granter, colors };
     // The life its total asks besides its mana, paid once the mana abilities that pay its mana are done (CR 601.2g-h).
     // Its own cost's, the way chosen's and the additional costs' (`imposed` holds both).
-    let life_owed = life + def.cost.life() + imposed.iter().map(|(_, part)| part.life()).sum::<u32>();
+    let life_owed = life + def.cost.life() + imposed.iter().map(|(_, part, _)| part.life()).sum::<u32>();
     // CR 601.2h by way of 602.2b, 605.3a: the symbols of its total a static ability lets the activator pay with life rather
     // than mana (K'rrik's), chosen before the window of the mana abilities that pay its mana, and paid with that mana.
     let symbol_life = announce_symbol_life(cx, player, source, &mut mana, Paying::Activating(paying, instance), paid, life_owed, true)?;
@@ -835,7 +835,8 @@ pub(crate) fn delayed_mana_abilities(cx: &mut Cx, event: &Event, statics: &mut c
     for d in delayed {
         let AbilityDef::Triggered(t) = cx.cards().ability(d.ability) else { continue };
         // Asked as the ability that created it was acquired (CR 607.5).
-        let asker = Asker { instance: None, source: d.watched(), controller: d.controller, by: layers::given_link(cx.cards(), cx.s(), d.source, d.ability, d.acquired), spell: false };
+        let by = layers::given_link(cx.cards(), cx.s(), d.source, d.ability, d.acquired);
+        let asker = Asker::ability(d.watched(), d.controller, AbilityInstance::new(d.ability, d.acquired), by);
         let Some(fired) = crate::settle::delayed_fires(&*cx, &d, t, &asker, event) else { continue };
         if statics.stop(
                 cx,
@@ -970,7 +971,7 @@ fn spent_on_what_is_owed(cx: &Cx, player: PlayerId, pool: &ManaPool, due: &ManaC
                 let mut made = def.adds.0;
                 if def.adds_any > 0 {
                     // Of one color it is chosen: any of them.
-                    let types = any_types(cx, id, player, def, by);
+                    let types = any_types(cx, id, player, def, by, ability, o.index as usize);
                     return (0..6).any(|m| {
                         let mut each = made;
                         each[m] += u32::from(def.adds_any);

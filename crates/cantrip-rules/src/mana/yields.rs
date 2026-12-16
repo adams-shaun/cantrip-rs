@@ -83,7 +83,7 @@ pub(crate) fn producible_types(cx: &Cx, land: ObjectId) -> (ColorSet, bool) {
         if let Some(capability) = def.mana_capability.filter(|c| !matches!(c, ManaCapability::CurrentPowerOneColor)) {
             if let ManaCapability::TakenManaValue(_) = capability {
                 // Of any color the activation may name, however much of it.
-                types |= any_types(cx, land, controller, def, by);
+                types |= any_types(cx, land, controller, def, by, ability, nth);
                 continue;
             }
             if let ManaCapability::FiniteBundles(bundles, _) = capability {
@@ -115,7 +115,7 @@ pub(crate) fn producible_types(cx: &Cx, land: ObjectId) -> (ColorSet, bool) {
             continue;
         }
         // Asked as the ability it is (CR 607.5): one an effect gave the land reads only its own links.
-        let any = if def.any_color { any_types(cx, land, controller, def, by) } else { 0 };
+        let any = if def.any_color { any_types(cx, land, controller, def, by, ability, nth) } else { 0 };
         // The mana it would produce, by each answer to its own questions: what its effect adds, or what it lists.
         let productions: Vec<[u32; 6]> = match (def.mana.is_some() || def.produces_mana)
             .then(|| effect_productions(cx, land, controller, definition, ability, nth, by)).flatten() {
@@ -358,7 +358,7 @@ pub(super) fn effect_productions_as(cx: &Cx, id: ObjectId, player: PlayerId, def
             instance: cx.triggered_asker(id, player, &chars, nth, ability).instance.map_or(acquired, |i| i.acquisition.acquired), words: Some(words) });
     }
     let named: Vec<Option<Color>> = if let Some(def) = def.filter(|d| d.any_color) {
-        let colors = any_types(cx, id, player, def, by);
+        let colors = any_types(cx, id, player, def, by, ability, nth);
         let named: Vec<Option<Color>> = Color::ALL.into_iter().filter(|c| colors & (1 << c.mana() as u8) != 0).map(Some).collect();
         if named.is_empty() { vec![None] } else { named }
     } else {
@@ -371,7 +371,7 @@ pub(super) fn effect_productions_as(cx: &Cx, id: ObjectId, player: PlayerId, def
     let place = chosen.map_or(0, |(_, place, _)| place);
     let paid_with: Vec<Option<ObjectId>> = match chosen {
         Some((d, _, p)) if p.n == 1 => {
-            let asker = Asker { instance: None, source: id, controller: player, by, spell: false };
+            let asker = Asker::ability(id, player, AbilityInstance { ability, acquisition: crate::activate::instance_nth(cx, id, &chars, nth) }, by);
             let pays = |t: &ObjectId| pays_permanents(cx, d.cost.taps(), &p, &asker, *t, Some(CostFor::ManaAbility));
             cx.permanents_of(player).into_iter().filter(pays).map(Some).collect()
         }

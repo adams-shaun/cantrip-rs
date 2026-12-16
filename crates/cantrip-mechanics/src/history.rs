@@ -9,7 +9,7 @@ use cantrip_api::*;
 /// turn" is `AbilityDef::times_each_turn`.
 pub fn this_ability_activations_this_turn(q: &dyn Query, asker: &Asker) -> usize {
     // Asked without its instance, the ability is no activation of its own to count.
-    let Some(instance) = asker.instance else { return 0 };
+    let Some(instance) = asker.instance() else { return 0 };
     let history = q.history();
     history.select(EventQuery::kind(EventMask::ABILITY_ACTIVATED).object(asker.source).this_turn())
         .filter(|r| matches!(r.event, Event::AbilityActivated { ability, .. } if ability == instance.ability)
@@ -23,7 +23,7 @@ pub fn this_ability_activations_this_turn(q: &dyn Query, asker: &Asker) -> usize
 /// 113.2c), never one named from the object's card, which a merged permanent's ability is not printed on (CR 702.140e). Ancient
 /// Cornucopia, Spider-Verse, Terrasymbiosis, Baron Strucker, Chekov and McCoy and The Sensational She-Hulk ask it.
 pub fn done_this_turn(q: &dyn Query, asker: &Asker) -> bool {
-    asker.instance.is_some_and(|asked| q.history().done(asker.source, asked, asker.controller))
+    asker.instance().is_some_and(|asked| q.history().done(asker.source, asked, asker.controller))
 }
 
 /// "If you haven't cast a spell from your hand this turn" (CR 603.4, 601.2i, 400.1), the intervening "if" of a triggered ability: true
@@ -664,7 +664,7 @@ pub fn activated_an_equip_ability_this_turn(q: &dyn Query, player: PlayerId) -> 
 /// chosen for.
 fn chose_mode(history: &History, r: &Record, asker: &Asker, mode: u8) -> bool {
     matches!(r.event, Event::ModesChosen { source, ability, modes, .. }
-        if source == asker.source && modes & (1 << mode) != 0 && asker.instance == Some(AbilityInstance { ability, acquisition: history.instance_of(r) }))
+        if source == asker.source && modes & (1 << mode) != 0 && asker.instance() == Some(AbilityInstance { ability, acquisition: history.instance_of(r) }))
 }
 
 /// "Choose one that hasn't been chosen" (CR 700.2): whether mode `mode` of a modal ability has not been chosen before for
@@ -795,7 +795,7 @@ pub fn scried_or_surveilled_this_turn(q: &dyn Query, player: PlayerId) -> bool {
 /// effect (Lazav, the Multifarious's ruling); its own, once it is itself again, is the one it used. Who controls it does not
 /// matter (CR 602.5b, of an activated ability).
 pub fn permission_used_this_turn(q: &dyn Query, asker: &Asker) -> bool {
-    let Some(asked) = asker.instance else {
+    let Some(asked) = asker.instance() else {
         debug_assert!(false, "a permission or an alternative cost is asked as the ability it is");
         return false;
     };

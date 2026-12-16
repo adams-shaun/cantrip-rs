@@ -123,7 +123,7 @@ pub struct Available {
     /// The permanents whose static abilities may let the player spend mana as though it were mana of any color for some
     /// payments (CR 609.4b: Oath of Nissa's planeswalker spells), asked of each spell judged (`spell_covers`). Empty in nearly
     /// every game.
-    pub(crate) spenders: Vec<(ObjectId, PlayerId, &'static CardDef, Option<Linked>)>,
+    pub(crate) spenders: Vec<crate::static_rules::RuleText>,
     /// For each type of mana, the other types the player may spend it as though it were for every payment (CR 609.4b:
     /// Sunglasses of Urza, `static_rules::spend_as_though`). All zero, and never read, unless such an ability is in force:
     /// then each unit pays as any of them (`spend_as_though`), found as a flow.
@@ -433,7 +433,7 @@ impl Available {
             return None;
         }
         let shared = claims.iter().any(|claim| {
-            let asker = Asker { instance: None, source: claim.source, controller: player, by: claim.by, spell: false };
+            let asker = claim.asker;
             cx.permanents_of(player).into_iter().any(|t| {
                 !cx.s().obj(t).tapped
                     && pays_permanents(cx, claim.taps, &claim.p, &asker, t, None)
@@ -956,7 +956,7 @@ pub(crate) fn available_worked_out(cx: &Cx, player: PlayerId) -> Available {
 /// `convoke`, with convoke's creatures besides: the judgment a cast or an activation makes of them, for a test.
 #[cfg(test)]
 pub(crate) fn claimed_covers(cx: &Cx, player: PlayerId, source: ObjectId, cost: &Cost, mana: &ManaCost, convoke: bool) -> bool {
-    let claims = claims_of(&[cost], source, None);
+    let claims = claims_of(&[cost], Asker::spell(source, player));
     let plain = available(cx, player);
     let claimed = plain.claiming(cx, player, &claims, convoke).unwrap_or(plain);
     let a = if convoke { claimed.tapping(cx, player, TapFor::of(&pay::for_mana::of(PayWith { convoke: true, ..PayWith::NONE }, 0))) } else { claimed };
@@ -973,14 +973,14 @@ pub(crate) struct Claim {
     /// Whether the cost it is a part of has {T}, its source tapped by that and not by the part (CR 118.3).
     taps: bool,
     pub(crate) p: PayPart,
-    source: ObjectId,
-    by: Option<Linked>,
+    /// The spell or ability whose cost it is, as it is asked.
+    asker: Asker,
 }
 
 impl Claim {
     /// The untapped permanents of `player`'s it could tap, `skip` apart.
     pub(crate) fn eligible(&self, cx: &Cx, player: PlayerId, skip: Option<ObjectId>) -> Vec<ObjectId> {
-        let asker = Asker { instance: None, source: self.source, controller: player, by: self.by, spell: false };
+        let asker = self.asker;
         let taps = |t: &ObjectId| skip != Some(*t) && !cx.s().obj(*t).tapped && pays_permanents(cx, self.taps, &self.p, &asker, *t, None);
         cx.permanents_of(player).into_iter().filter(taps).collect()
     }
@@ -989,7 +989,7 @@ impl Claim {
 /// The parts of `costs`, paid together for `source`, that tap untapped permanents (`Claim`): each with whether the source's
 /// own {T} is in any of them, which keeps it out of them (`pays_permanents`). A part whose permanents must already be tapped
 /// pays nothing here, nor does a tap of X permanents (`tap_x_untapped`, a measured part): those are judged as they were.
-pub(crate) fn claims_of(costs: &[&Cost], source: ObjectId, by: Option<Linked>) -> Vec<Claim> {
+pub(crate) fn claims_of(costs: &[&Cost], asker: Asker) -> Vec<Claim> {
     fn taps_permanents(cost: &Cost) -> bool {
         cost.parts.chooses_permanents_to(pay::Act::Tap)
     }
@@ -1003,7 +1003,7 @@ pub(crate) fn claims_of(costs: &[&Cost], source: ObjectId, by: Option<Linked>) -
         .copied()
         .flat_map(|part| {
             let taps = tap || part.taps();
-            crate::pay::offer::permanent_parts(part).filter(|p| p.rule.does.act == pay::Act::Tap && p.n > 0).map(move |p| Claim { taps, p, source, by }).collect::<Vec<_>>()
+            crate::pay::offer::permanent_parts(part).filter(|p| p.rule.does.act == pay::Act::Tap && p.n > 0).map(move |p| Claim { taps, p, asker }).collect::<Vec<_>>()
         })
         .collect()
 }
@@ -1112,7 +1112,7 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
     // The mana abilities without {T} that may be activated again for as long as their cost can be paid (CR 602.2, 605):
     // each with the source and what one activation spends (`Repeat`).
     // Each with the ability as it is asked (`Asker::by`) and the words of its text (`ability_words`).
-    let mut repeatable: Vec<(Alternative, ObjectId, Repeat, Option<Linked>, WordsKey)> = Vec::new();
+    let mut repeatable: Vec<(Alternative, ObjectId, Repeat, Asker, WordsKey)> = Vec::new();
     // Each source's own mana abilities, kept until the repeatable ones that could tap it are known (`Repeat::Tap`).
     // Kept in one list, each source's a run of it: no list of its own for each source.
     let mut kept: Vec<Alternative> = Vec::new();
@@ -1306,7 +1306,7 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
                 snow: chars.supertypes.snow, extra_snow: [0; 6], produced_snow: 0, any: 0, any_snow: 0,
                 fixed: def.adds.0,
                 k: one_color,
-                types: if one_color > 0 { any_types(cx, id, player, def, by) } else { 0 },
+                types: if one_color > 0 { any_types(cx, id, player, def, by, ability, index) } else { 0 },
                 combination: one_color > 1 && !def.any_color && def.mana_capability.is_none(),
                 restriction: def.restricted.filter(|r| r.limits()).map(|r| restriction_from(cx, id, r, by)),
                 cost: owed,
@@ -1381,7 +1381,7 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
                             if !defer {
                                 return available_on(cx, player, skip, window, true, tap, work_out, claims, viewer);
                             }
-                            repeatable.push((each, id, repeat, by, words));
+                            repeatable.push((each, id, repeat, cost_asker(cx, player, id, &chars, index, ability, by, def, &cost), words));
                         } else if !alternatives.contains(&each) {
                             alternatives.push(each);
                         }
@@ -1440,7 +1440,7 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
                 if !defer {
                     return available_on(cx, player, skip, window, true, tap, work_out, claims, viewer);
                 }
-                repeatable.push((alternative, id, repeat, by, words));
+                repeatable.push((alternative, id, repeat, cost_asker(cx, player, id, &chars, index, ability, by, def, &cost), words));
                 break 'yields;
             }
             alternatives.push(alternative);
@@ -1449,7 +1449,7 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
                 && from < alternatives.len()
                 && let Some(p) = only_chosen(&cost).filter(|p| p.rule.does.sacrifices())
             {
-                sacrificed_alternatives(cx, &waiting, &statics, player, id, &cost, &p, by, from, &mut alternatives);
+                sacrificed_alternatives(cx, &waiting, &statics, cost_asker(cx, player, id, &chars, index, ability, by, def, &cost), &cost, &p, from, &mut alternatives);
             }
             if let Some(earlier) = earlier {
                 let makes = std::mem::replace(&mut alternatives, earlier);
@@ -1461,7 +1461,7 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
                     }
                     continue;
                 };
-                let i = join_gang(cx, player, skip, id, &cost, &p, by, sourced, makes, &mut gangs, &mut tappable);
+                let i = join_gang(cx, skip, cost_asker(cx, player, id, &chars, index, ability, by, def, &cost), &cost, &p, sourced, makes, &mut gangs, &mut tappable);
                 too_many |= i > Joined::MOST;
                 if sourced {
                     alternatives.push(Alternative::joining(Join::Source(i)));
@@ -1496,10 +1496,10 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
         // A mana ability that draws or mills may bring a card for one of these to take (Millikin's for Molt Tender): which, nobody knows.
         too_many |= moves_unknown_cards(cx, player);
         // Each card one of those above could take, for its one use: among the uses of its own it has.
-        for &(each, source, repeat, by, words) in &repeatable {
+        for &(each, source, repeat, asker, words) in &repeatable {
             let Repeat::Card(cost) = repeat else { continue };
             let _text = cx.ability_text(source, || words.words());
-            for id in cards_to_take(cx, player, source, &cost, by).into_iter().filter(|&id| skip != Some(id)) {
+            for id in cards_to_take(cx, asker, &cost).into_iter().filter(|&id| skip != Some(id)) {
                 let i = cards.iter().position(|card| card.id == id).unwrap_or_else(|| {
                     cards.push(unsure::Uses::of(id));
                     cards.len() - 1
@@ -1527,10 +1527,10 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
     // is a source whose alternatives are its own {T} mana abilities and those that could tap it - one of them, never both -
     // each then followed by one that sacrifices it (`source_units`). Its mana abilities that neither tap nor sacrifice it are
     // a source apart; one with only such abilities has the tap counted on its own.
-    let taps: Vec<(Alternative, ObjectId, Cost, PayPart, Option<Linked>, WordsKey)> = repeatable
+    let taps: Vec<(Alternative, ObjectId, Cost, PayPart, Asker, WordsKey)> = repeatable
         .iter()
-        .filter_map(|&(a, source, repeat, by, words)| match repeat {
-            Repeat::Tap(cost, p) => Some((a, source, cost, p, by, words)),
+        .filter_map(|&(a, source, repeat, asker, words)| match repeat {
+            Repeat::Tap(cost, p) => Some((a, source, cost, p, asker, words)),
             _ => None,
         })
         .collect();
@@ -1539,9 +1539,9 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
             return Vec::new();
         }
         taps.iter()
-            .filter(|(_, source, cost, p, by, words)| {
+            .filter(|(_, source, cost, p, asker, words)| {
                 let _text = cx.ability_text(*source, || words.words());
-                pays_permanents(cx, cost.taps(), p, &Asker { instance: None, source: *source, controller: player, by: *by, spell: false }, target, Some(CostFor::ManaAbility))
+                pays_permanents(cx, cost.taps(), p, asker, target, Some(CostFor::ManaAbility))
             })
             .map(|&(a, ..)| a)
             .collect()
@@ -1566,10 +1566,10 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
         let mut triggered = None;
         repeatable
             .iter()
-            .filter_map(|&(a, source, repeat, by, words)| match repeat {
+            .filter_map(|&(a, source, repeat, asker, words)| match repeat {
                 Repeat::Take(cost, p, makes) if {
                     let _text = cx.ability_text(source, || words.words());
-                    pays_permanents(cx, cost.taps(), &p, &Asker { instance: None, source, controller: player, by, spell: false }, target, Some(CostFor::ManaAbility))
+                    pays_permanents(cx, cost.taps(), &p, &asker, target, Some(CostFor::ManaAbility))
                 } => {
                     let how = unsure::Taken::by(&p.rule.does);
                     let a = if waiting.is_empty() || how != unsure::Taken::Sacrificed {
@@ -1776,7 +1776,9 @@ fn hand_sources(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: ManaW
             }
             let cost = mana_activation_cost(cx, changers, player, Costed::Ability(id, ability, None), def);
             if !can_pay_other_as(cx, &cost_asker(cx, player, id, &chars, index, ability, None, def, &cost), &cost, Judged::Nested, Some(CostFor::ManaAbility))
-                || def.condition.is_some_and(|condition| !condition(cx, &Asker { instance: None, source: id, controller: player, by: None, spell: false }))
+                || def.condition.is_some_and(|condition| {
+                    !condition(cx, &Asker::ability(id, player, AbilityInstance { ability, acquisition: instance_nth(cx, id, &chars, index) }, None))
+                })
             {
                 continue;
             }
@@ -1786,7 +1788,7 @@ fn hand_sources(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: ManaW
                 snow: chars.supertypes.snow,
                 fixed: def.adds.0,
                 k,
-                types: if k > 0 { any_types(cx, id, player, def, None) } else { 0 },
+                types: if k > 0 { any_types(cx, id, player, def, None, ability, index) } else { 0 },
                 combination: k > 1 && !def.any_color,
                 restriction: def.restricted.filter(|r| r.limits()).map(|r| restriction_from(cx, id, r, None)),
                 cost: ManaCost { x: 0, ..cost.mana },
@@ -1997,18 +1999,16 @@ fn sure(alternatives: &[Alternative], gangs: &mut [Gang]) -> bool {
 #[allow(clippy::too_many_arguments)]
 fn join_gang(
     cx: &Cx,
-    player: PlayerId,
     skip: Option<ObjectId>,
-    source: ObjectId,
+    asker: Asker,
     cost: &Cost,
     p: &PayPart,
-    by: Option<Linked>,
     sourced: bool,
     makes: Vec<Alternative>,
     gangs: &mut Vec<Gang>,
     tappable: &mut Vec<Vec<ObjectId>>,
 ) -> u32 {
-    let asker = Asker { instance: None, source, controller: player, by, spell: false };
+    let player = asker.controller;
     let eligible: Vec<ObjectId> = cx
         .permanents_of(player)
         .into_iter()
@@ -2112,10 +2112,9 @@ fn cards_taken(cost: &Cost) -> u32 {
 
 /// The cards that one activation of the mana ability of `source` could take for `cost` (`Repeat::Card`): those its part that
 /// takes a card of the hand or the graveyard may take (`takes_a_card`).
-fn cards_to_take(cx: &Cx, player: PlayerId, source: ObjectId, cost: &Cost, by: Option<Linked>) -> Vec<ObjectId> {
+fn cards_to_take(cx: &Cx, asker: Asker, cost: &Cost) -> Vec<ObjectId> {
     let Some(part) = cost.parts.iter().find(takes_a_card) else { return Vec::new() };
-    let asker = Asker { instance: None, source, controller: player, by, spell: false };
-    let take = (part.rule.takes)(cx, &pay::Payment::of(asker, by, &part, &[]));
+    let take = (part.rule.takes)(cx, &pay::Payment::of(asker, asker.by, &part, &[]));
     take.rule.among.unwrap_or(take.from)
 }
 
@@ -2339,15 +2338,13 @@ fn sacrificed_alternatives(
     cx: &Cx,
     waiting: &[WaitingManaTrigger],
     statics: &std::cell::RefCell<crate::settle::TriggerStatics<'_>>,
-    player: PlayerId,
-    source: ObjectId,
+    asker: Asker,
     cost: &Cost,
     p: &PayPart,
-    by: Option<Linked>,
     from: usize,
     alternatives: &mut Vec<Alternative>,
 ) {
-    let asker = Asker { instance: None, source, controller: player, by, spell: false };
+    let player = asker.controller;
     // Only the triggered mana of these is read.
     let mut yields: Vec<Alternative> = Vec::new();
     for t in cx.permanents_of(player) {

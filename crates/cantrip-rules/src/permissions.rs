@@ -287,7 +287,7 @@ pub fn maximum_hand_size(cx: &Cx, player: PlayerId) -> Option<u32> {
             let maximum = match *rule {
                 PlayRule::MaximumHandSize(maximum) if controller == player => maximum,
                 PlayRule::MaximumHandSizeOf(applies, maximum) => {
-                    let asker = Asker::new(source, controller);
+                    let asker = play_rule_asker(cx, cx.cards(), controller, Grant { object: source, ability });
                     if !applies(cx, &asker, player) {
                         return;
                     }
@@ -322,9 +322,9 @@ pub fn may_look_at_face_down(q: &dyn Query, cards: &CardTable, player: PlayerId,
         return false;
     }
     let mut may = false;
-    each_play_rule(q, cards, player, false, |source, rule| {
+    each_play_rule_named(q, cards, player, false, |source, ability, rule| {
         if let PlayRule::LookAtFaceDown(passes) = rule {
-            may = may || passes(q, &Asker::new(source, player), id);
+            may = may || passes(q, &play_rule_asker(q, cards, player, Grant { object: source, ability }), id);
         }
     });
     may
@@ -750,13 +750,14 @@ pub(crate) fn way_timestamp(cx: &mut Cx, way: &Given<GrantedWay>) -> u32 {
 /// as what made them. Whether there were any.
 pub(crate) fn give_spell_gains(cx: &mut Cx, player: PlayerId, spell: ObjectId) -> bool {
     let gained: Vec<(ObjectId, PlayerId, AbilityRef)> = static_rules::spell_gainers(cx)
-        .flat_map(|(source, controller, def, by)| {
-            let asker = Asker { instance: None, source, controller, by, spell: false };
+        .flat_map(|t| {
             let cx = &*cx;
+            let (source, controller, def) = (t.id, t.controller, t.def);
             def.spell_gains
                 .iter()
-                .filter(move |gain| (gain.gains)(cx, &asker, spell, player))
-                .map(move |gain| (source, controller, AbilityRef::delayed(cx.card_id(def), gain.ability)))
+                .enumerate()
+                .filter(move |&(k, gain)| (gain.gains)(cx, &t.plain_asker(cx, RuleList::SpellGains, k), spell, player))
+                .map(move |(_, gain)| (source, controller, AbilityRef::delayed(cx.card_id(def), gain.ability)))
         })
         .collect();
     for &(source, controller, ability) in &gained {
@@ -865,7 +866,7 @@ impl Speed<'_> {
 /// (`CardDef::flash_if`), judged for `player`, who would cast it, now - as the casting would start (the rulings: losing what the
 /// condition asks for during the casting, or in response to the spell, changes nothing).
 pub(crate) fn flash_if_met(cx: &Cx, def: &CardDef, card: ObjectId, player: PlayerId) -> bool {
-    def.flash_if.is_some_and(|condition| condition(cx, &Asker { instance: None, source: card, controller: player, by: None, spell: true }))
+    def.flash_if.is_some_and(|condition| condition(cx, &Asker::spell(card, player)))
 }
 
 /// An instant, or a spell with flash (CR 307.5, 702.8).
@@ -1031,9 +1032,9 @@ pub(crate) fn other_flash_permissions(cx: &Cx, player: PlayerId, spell: ObjectId
 /// spells"), and one of the `granters`' static abilities (`static_rules::flash_granters`: Valley Floodcaller's "noncreature
 /// spells", Rattlechains's "Spirit spells"). Asked of the spell on the stack, as it is cast (`other_flash_permissions`) or as
 /// it would be (`SpellsAsCast`), or of the card where it is where that is the same.
-pub(crate) fn flash_permissions(cx: &Cx, q: &dyn Query, granters: &[(ObjectId, PlayerId, &'static CardDef, Option<Linked>)], player: PlayerId, spell: ObjectId) -> Vec<ObjectId> {
+pub(crate) fn flash_permissions(cx: &Cx, q: &dyn Query, granters: &[crate::static_rules::RuleText], player: PlayerId, spell: ObjectId) -> Vec<ObjectId> {
     let types = q.chars(spell).types;
     let mut by: Vec<ObjectId> = static_rules::flash_type_grants(cx, player).filter(|&(_, t)| types.0 & t.0 != 0).map(|(source, _)| source).collect();
-    by.extend(granters.iter().filter(|&&granter| static_rules::grants_flash(q, &[granter], player, spell)).map(|&(id, _, _, _)| id));
+    by.extend(granters.iter().filter(|&&granter| static_rules::grants_flash(q, &[granter], player, spell)).map(|t| t.id));
     by
 }
