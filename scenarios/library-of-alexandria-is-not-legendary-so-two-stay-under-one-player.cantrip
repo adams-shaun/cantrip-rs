@@ -1,0 +1,19 @@
+# Library of Alexandria's type line is "Land", with no supertype. Two of them under one player both stay on the battlefield:
+# the legend rule applies only to legendary permanents (CR 704.5j).
+
+[Bot1 Deck]
+Library of Alexandria
+Library of Alexandria
+Island x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Library of Alexandria#1.Play
+[T3 Bot1.Main1]
+Bot1.Hand.Library of Alexandria.Play
+? Bot1.Battlefield = Library of Alexandria; Library of Alexandria
+
+[Expect]
+Bot1.Battlefield = Library of Alexandria; Library of Alexandria
