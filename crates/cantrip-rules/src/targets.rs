@@ -139,8 +139,10 @@ fn each_candidate(
     zones.extend(s.seats().map(Zone::exile));
     for zone in zones {
         for &id in s.zone(zone) {
-            // A spell cannot target itself (CR 115.5); an ability may target its own source.
-            if id == asker.source && zone.is(ZoneKind::Stack) {
+            // A spell cannot target itself (CR 115.5); an ability may target its own source. A card being cast is a spell on
+            // the stack by the time its targets are chosen (CR 601.2a, 601.2c), wherever it is as the cast is offered: a
+            // card cast from a graveyard is no card in that graveyard for its own targets.
+            if id == asker.source && (zone.is(ZoneKind::Stack) || asker.is_spell()) {
                 continue;
             }
             let t = Target::Object(id);

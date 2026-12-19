@@ -1,0 +1,66 @@
+# Cling to Dust cast by escape from the graveyard can't name itself as its target: the card is on the stack when targets
+# are chosen (CR 601.2a, 601.2c), and a spell on the stack is an illegal target for itself (CR 115.5). Setup from
+# cling-to-dust-draws-for-an-opponents-noncreature-card-and-escapes-exiling-five-others.
+
+[Bot1 Deck]
+Black Lotus
+Mox Jet
+Mox Ruby
+Mox Emerald
+Faithless Looting
+Cling to Dust
+Lightning Bolt
+Mountain
+Mountain
+Island
+Island
+Island
+Island x10
+
+[Bot2 Deck]
+Swamp x7
+Island
+Yargle, Glutton of Urborg
+Swamp x10
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Faithless Looting.Cast
+Bot1.Choose(Mountain#1; Mountain#2)
+[T3 Bot1.Main1]
+Bot1.Hand.Island.Play
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Cling to Dust.Cast(Bot2.Graveyard.Island)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Hand.Count = 2
+? Bot1.Life = 20
+! Bot1.Graveyard.Cling to Dust.Cast(Ability: Escape; Cost: short)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Lightning Bolt.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main1]
+Bot1.Hand.Island.Play
+Bot1.Battlefield.Mox Jet.Activate
+[T5 Bot1.Main2]
+! Bot1.Graveyard.Cling to Dust.Cast(Bot2.Graveyard.Yargle, Glutton of Urborg; Ability: Escape; Mana: short)
+[T7 Bot1.Main1]
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Island#1.Activate
+Bot1.Battlefield.Island#2.Activate
+Bot1.Battlefield.Mox Jet.Activate
+! Bot1.Graveyard.Cling to Dust.Cast(Bot1.Graveyard.Cling to Dust; Ability: Escape)
+Bot1.Graveyard.Cling to Dust.Cast(Bot2.Graveyard.Yargle, Glutton of Urborg; Ability: Escape)
+Bot1.Pass
+Bot2.Pass
+[Bot1.Main2]
+
+[Expect]
+Bot1.Graveyard = Cling to Dust
