@@ -1,0 +1,35 @@
+# Return to Dust: "... you may exile up to one other target artifact or enchantment." With Ornithopter chosen for the first
+# target, the second can't be Ornithopter: "other" is part of its targeting criteria (CR 115.3, 601.2c). Mox Pearl is chosen
+# instead, and both are exiled.
+
+[Bot1 Deck]
+Black Lotus
+Black Lotus
+Ornithopter
+Mox Pearl
+Return to Dust
+Plains
+Plains
+Plains x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Ornithopter.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Return to Dust.Cast
+Bot1.Target(Bot1.Battlefield.Ornithopter)
+! Bot1.Target(Bot1.Battlefield.Ornithopter)
+Bot1.Target(Bot1.Battlefield.Mox Pearl)
+Bot1.Pass
+Bot2.Pass
+[T1 Bot1.Main2]
+
+[Expect]
+Bot1.Exile.Ornithopter.Colors.Count = 0
+Bot1.Exile.Mox Pearl.Colors.Count = 0

@@ -1160,7 +1160,7 @@ fn other_artifact_or_enchantment_filter(q: &dyn Query, asker: &Asker, t: Target)
 }
 
 /// "Up to one other target artifact or enchantment" (CR 115.1, 601.2c): the slot may be left unchosen, and the source
-/// itself is not one of them. Balance of Terror's first chapter and Return to Dust's second slot print it.
+/// itself is not one of them. Balance of Terror's first chapter prints it.
 pub const UP_TO_ONE_OTHER_ARTIFACT_OR_ENCHANTMENT: TargetSpec = up_to_one(other_artifact_or_enchantment_filter);
 /// "Target artifact, creature, or enchantment": a permanent that is any of them (CR 115.1). March of Otherworldly Light (with
 /// a mana value limit of its own) and Teferi, Time Raveler (up to one) print it.
