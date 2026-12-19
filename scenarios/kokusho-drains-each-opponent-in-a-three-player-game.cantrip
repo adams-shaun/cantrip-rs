@@ -1,11 +1,12 @@
 # "Each opponent loses 5 life. You gain life equal to the life lost this way": in a game of three, Kokusho dying (sacrificed to
-# Culling the Weak the turn it is cast, Black Lotus and Mox Jet and Mox Ruby paying {3}{B}{B}, a Swamp the {B}) takes 5 from Bot2
+# Culling the Weak the turn it is cast, Black Lotus, Mox Jet, Mox Ruby and Mox Pearl paying {4}{B}{B}, a Swamp the {B}) takes 5 from Bot2
 # and 5 from Bot3, and Bot1 gains the 10 actually lost.
 
 [Bot1 Deck]
 Swamp
 Mox Jet
 Mox Ruby
+Mox Pearl
 Black Lotus
 Kokusho, the Evening Star
 Culling the Weak
@@ -22,11 +23,13 @@ Island x20
 Bot1.Hand.Swamp.Play
 Bot1.Hand.Mox Jet.Cast
 Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Pearl.Cast
 Bot1.Hand.Black Lotus.Cast
 Bot1.Pass
 Bot1.Battlefield.Black Lotus.Activate(Color: Black)
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Hand.Kokusho, the Evening Star.Cast
 Bot1.Pass
 Bot1.Battlefield.Swamp.Activate

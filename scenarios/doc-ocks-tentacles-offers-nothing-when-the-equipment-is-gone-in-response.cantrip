@@ -1,6 +1,6 @@
 # Doc Ock's Tentacles' trigger is on the stack when Bot2 destroys the Equipment in response with Abrupt Decay (mana value
 # 1): with the Equipment gone there is nothing to attach (CR 400.7, 701.3b) and Bot1 is asked nothing (`! Bot1.Accept`);
-# Kokusho, which did enter, is a plain 5/5.
+# Mass of Ghouls, which did enter, is a plain 5/3.
 
 [Bot1 Deck]
 Mox Pearl
@@ -8,7 +8,7 @@ Mox Jet
 Mox Ruby
 Black Lotus
 Doc Ock's Tentacles
-Kokusho, the Evening Star
+Mass of Ghouls
 Swamp
 Swamp x4
 
@@ -33,7 +33,7 @@ Bot2.Hand.Mox Emerald.Cast
 Bot1.Battlefield.Black Lotus.Activate(Color: Black)
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Mox Ruby.Activate
-Bot1.Hand.Kokusho, the Evening Star.Cast
+Bot1.Hand.Mass of Ghouls.Cast
 Bot1.Pass
 Bot2.Pass
 Bot1.Pass
@@ -49,4 +49,4 @@ Bot1.Pass
 [Expect]
 Stack.Count = 0
 Bot1.Graveyard = Doc Ock's Tentacles; Black Lotus
-Bot1.Battlefield.Kokusho, the Evening Star.Power = 5
+Bot1.Battlefield.Mass of Ghouls.Power = 5

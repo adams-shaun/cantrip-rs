@@ -1,6 +1,6 @@
-# Doc Ock's Tentacles' trigger is on the stack when Bot2 exiles Kokusho in response with Swords to Plowshares: the creature
+# Doc Ock's Tentacles' trigger is on the stack when Bot2 exiles Mass of Ghouls in response with Swords to Plowshares: the creature
 # is gone when the ability resolves (CR 400.7, 701.3b), so Bot1 is asked nothing (`! Bot1.Accept`) and the Equipment
-# stays unattached. The Swords is cast only after the trigger is on the stack (Bot2 passes with the Kokusho spell).
+# stays unattached. The Swords is cast only after the trigger is on the stack (Bot2 passes with the Mass of Ghouls spell).
 
 [Bot1 Deck]
 Mox Pearl
@@ -8,7 +8,7 @@ Mox Jet
 Mox Ruby
 Black Lotus
 Doc Ock's Tentacles
-Kokusho, the Evening Star
+Mass of Ghouls
 Swamp
 Swamp x4
 
@@ -31,13 +31,13 @@ Bot2.Hand.Mox Pearl.Cast
 Bot1.Battlefield.Black Lotus.Activate(Color: Black)
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Mox Ruby.Activate
-Bot1.Hand.Kokusho, the Evening Star.Cast
+Bot1.Hand.Mass of Ghouls.Cast
 Bot1.Pass
 Bot2.Pass
 Bot1.Pass
 ? Stack.Count = 1
 Bot2.Battlefield.Mox Pearl.Activate
-Bot2.Hand.Swords to Plowshares.Cast(Bot1.Battlefield.Kokusho, the Evening Star)
+Bot2.Hand.Swords to Plowshares.Cast(Bot1.Battlefield.Mass of Ghouls)
 Bot2.Pass
 Bot1.Pass
 Bot1.Pass
@@ -45,5 +45,5 @@ Bot1.Pass
 
 [Expect]
 Stack.Count = 0
-Exile = Kokusho, the Evening Star
+Exile = Mass of Ghouls
 Bot1.Battlefield = Mox Pearl; Mox Jet; Mox Ruby; Doc Ock's Tentacles

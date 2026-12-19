@@ -1,6 +1,6 @@
 # Doc Ock's Tentacles' trigger needs "a creature you control with mana value 5 or greater". Refusals, each with the positive
-# control at the end (Kokusho, mana value 5, accepted): Bot1's Cogwork Librarian (mana value 4, the boundary just under) and
-# Bot2's own Kokusho (mana value 5, but not a creature Bot1 controls) ask Bot1 nothing (`! Bot1.Accept`).
+# control at the end (Mass of Ghouls, mana value 5, accepted): Bot1's Cogwork Librarian (mana value 4, the boundary just under) and
+# Bot2's own Mass of Ghouls (mana value 5, but not a creature Bot1 controls) ask Bot1 nothing (`! Bot1.Accept`).
 
 [Bot1 Deck]
 Mox Ruby
@@ -9,7 +9,7 @@ Black Lotus
 Black Lotus
 Doc Ock's Tentacles
 Cogwork Librarian
-Kokusho, the Evening Star
+Mass of Ghouls
 Swamp
 Swamp x4
 
@@ -17,7 +17,7 @@ Swamp x4
 Mox Jet
 Mox Ruby
 Black Lotus
-Kokusho, the Evening Star
+Mass of Ghouls
 Island x12
 
 [Actions]
@@ -41,7 +41,7 @@ Bot2.Hand.Black Lotus.Cast
 Bot2.Battlefield.Black Lotus.Activate(Color: Black)
 Bot2.Battlefield.Mox Jet.Activate
 Bot2.Battlefield.Mox Ruby.Activate
-Bot2.Hand.Kokusho, the Evening Star.Cast
+Bot2.Hand.Mass of Ghouls.Cast
 Bot2.Pass
 Bot1.Pass
 Bot2.Pass
@@ -52,14 +52,14 @@ Bot1.Hand.Swamp.Play
 Bot1.Battlefield.Black Lotus.Activate(Color: Black)
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Mox Ruby.Activate
-Bot1.Hand.Kokusho, the Evening Star.Cast
+Bot1.Hand.Mass of Ghouls.Cast
 Bot1.Pass
 Bot1.Pass
 Bot1.Accept
 
 [Expect]
 Stack.Count = 0
-Bot1.Battlefield.Kokusho, the Evening Star.Power = 9
-Bot1.Battlefield.Doc Ock's Tentacles.AttachedTo = Kokusho, the Evening Star
+Bot1.Battlefield.Mass of Ghouls.Power = 9
+Bot1.Battlefield.Doc Ock's Tentacles.AttachedTo = Mass of Ghouls
 Bot1.Battlefield.Cogwork Librarian.Power = 3
-Bot2.Battlefield.Kokusho, the Evening Star.Power = 5
+Bot2.Battlefield.Mass of Ghouls.Power = 5

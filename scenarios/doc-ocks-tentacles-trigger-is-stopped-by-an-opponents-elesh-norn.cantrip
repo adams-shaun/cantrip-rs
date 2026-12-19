@@ -1,5 +1,5 @@
 # Doc Ock's Tentacles' trigger comes from a permanent entering. Bot2's Elesh Norn, Mother of Machines ("Permanents entering
-# don't cause abilities of permanents your opponents control to trigger", CR 603.2) stops it: Bot1's Kokusho (mana value 5)
+# don't cause abilities of permanents your opponents control to trigger", CR 603.2) stops it: Bot1's Mass of Ghouls (mana value 5)
 # enters and Bot1 is asked nothing (`! Bot1.Accept`). The positive control is the same entry without Elesh Norn, in
 # doc-ocks-tentacles-attaches-to-a-mana-value-five-creature-as-it-enters.
 
@@ -8,7 +8,7 @@ Mox Ruby
 Mox Jet
 Black Lotus
 Doc Ock's Tentacles
-Kokusho, the Evening Star
+Mass of Ghouls
 Swamp
 Swamp x4
 
@@ -40,12 +40,12 @@ Bot1.Hand.Swamp.Play
 Bot1.Battlefield.Black Lotus.Activate(Color: Black)
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Mox Ruby.Activate
-Bot1.Hand.Kokusho, the Evening Star.Cast
+Bot1.Hand.Mass of Ghouls.Cast
 Bot1.Pass
 Bot1.Pass
 ! Bot1.Accept
 
 [Expect]
 Stack.Count = 0
-Bot1.Battlefield.Kokusho, the Evening Star.Power = 5
+Bot1.Battlefield.Mass of Ghouls.Power = 5
 Bot2.Battlefield.Elesh Norn, Mother of Machines.Power = 4

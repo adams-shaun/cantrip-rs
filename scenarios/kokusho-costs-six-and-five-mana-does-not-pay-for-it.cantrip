@@ -1,0 +1,26 @@
+# Kokusho, the Evening Star costs {4}{B}{B}, mana value 6. Five mana ({W}{B}{B}{B}{B} from a Black Lotus, Mox Jet and Mox
+# Pearl) does not pay for it (CR 202.3, 601.2f-h).
+
+[Bot1 Deck]
+Black Lotus
+Mox Jet
+Mox Pearl
+Kokusho, the Evening Star
+Swamp x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+? Bot1.Mana = {W}{B}{B}{B}{B}
+! Bot1.Hand.Kokusho, the Evening Star.Cast(Mana: short)
+
+[Expect]
+Turn = 1
+Bot1.Hand.Count = 4
