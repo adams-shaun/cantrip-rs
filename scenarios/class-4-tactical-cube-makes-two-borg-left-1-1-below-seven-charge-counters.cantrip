@@ -1,6 +1,6 @@
-# Class-4 Tactical Cube {4}: its enters trigger creates two 1/1 colorless Borg artifact creature tokens at once, and its
-# own "Artifact creatures you control get +1/+1" makes each of them 2/2 - while Bot2's Memnite, an artifact creature
-# nobody here controls, stays 1/1 (CR 603.6a, 111.2, 604.1, 611.2c). Lotus plus Mox Pearl pay {4} exactly.
+# Class-4 Tactical Cube {4}: its enters trigger creates two 1/1 colorless Borg artifact creature tokens at once (CR 603.6a,
+# 111.2). "Artifact creatures you control get +1/+1" is printed in its 7+ striation, so with no charge counters it doesn't
+# apply and each token stays 1/1, as does Bot2's Memnite (CR 722.2a-b). Lotus plus Mox Pearl pay {4} exactly.
 
 [Bot1 Deck]
 Class-4 Tactical Cube
@@ -27,7 +27,7 @@ Bot2.Pass
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield = Borg Token; Borg Token; Class-4 Tactical Cube; Mox Pearl
-? Bot1.Battlefield.Borg Token#1.Power = 2
+? Bot1.Battlefield.Borg Token#1.Power = 1
 [T2 Bot2.Main1]
 Bot2.Hand.Memnite.Cast
 Bot2.Pass
@@ -37,7 +37,7 @@ Bot2.Pass
 
 [Expect]
 Bot1.Battlefield = Borg Token; Borg Token; Class-4 Tactical Cube; Mox Pearl
-Bot1.Battlefield.Borg Token#1.Toughness = 2
-Bot1.Battlefield.Borg Token#2.Power = 2
+Bot1.Battlefield.Borg Token#1.Toughness = 1
+Bot1.Battlefield.Borg Token#2.Power = 1
 Bot1.Battlefield.Borg Token#1.Colors = (absent)
 Bot2.Battlefield.Memnite.Power = 1

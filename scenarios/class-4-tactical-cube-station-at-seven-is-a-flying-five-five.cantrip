@@ -1,7 +1,8 @@
 # Class-4 Tactical Cube's Station: tapping another creature you control puts charge counters equal to its power on it
-# (CR 702.184a). The two 1/1 Borg tokens are 2/2 under the Cube's own pump, so each gives two counters (4); Grizzly Bears,
-# which is not an artifact, gives two more (6); the 1/1 Llanowar Elves gives one (7). At 6 it is not a creature; at exactly
-# 7 it is an artifact creature with base 4/4, flying, and its own +1/+1, so 5/5 (CR 722.2a-b, 613.1f, 613.4c).
+# (CR 702.184a). Its "Artifact creatures you control get +1/+1" is printed in the 7+ striation, so below 7 the two Borg
+# tokens are 1/1 and each gives one counter (2); on turn 3 they give one each again and Grizzly Bears two (6); the 1/1
+# Llanowar Elves gives one (7). At 6 it is not a creature; at exactly 7 it is an artifact creature with base 4/4, flying,
+# and the striation's +1/+1, so 5/5, and the Borg tokens are 2/2 (CR 722.2a-b, 613.1f, 613.4c).
 
 [Bot1 Deck]
 Class-4 Tactical Cube
@@ -39,8 +40,9 @@ Bot1.Pass
 Bot2.Pass
 Bot1.Pass
 Bot2.Pass
-? Bot1.Battlefield.Class-4 Tactical Cube.Counters.Charge = 4
+? Bot1.Battlefield.Class-4 Tactical Cube.Counters.Charge = 2
 ? Bot1.Battlefield.Class-4 Tactical Cube.Types = Artifact
+? Bot1.Battlefield.Borg Token#1.Power = 1
 Bot1.Hand.Llanowar Elves.Cast
 Bot1.Battlefield.Forest.Activate
 Bot1.Pass
@@ -54,6 +56,10 @@ Bot1.Battlefield.Island.Activate
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Grizzly Bears.Power = 2
+Bot1.Battlefield.Class-4 Tactical Cube.Activate(Ability: Station)
+Bot1.Choose(Borg Token#1)
+Bot1.Battlefield.Class-4 Tactical Cube.Activate(Ability: Station)
+Bot1.Choose(Borg Token#2)
 Bot1.Battlefield.Class-4 Tactical Cube.Activate(Ability: Station)
 Bot1.Choose(Grizzly Bears)
 Bot1.Pass
@@ -78,3 +84,5 @@ Bot1.Battlefield.Class-4 Tactical Cube.Counters.Charge = 7
 Bot1.Battlefield.Class-4 Tactical Cube.Power = 5
 Bot1.Battlefield.Class-4 Tactical Cube.Toughness = 5
 Bot1.Battlefield.Class-4 Tactical Cube.Keywords = Flying
+Bot1.Battlefield.Borg Token#1.Power = 2
+Bot1.Battlefield.Borg Token#2.Toughness = 2
